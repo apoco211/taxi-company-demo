@@ -175,7 +175,7 @@
       var rest = q.slice(1);
       $("#prioArea").innerHTML =
         '<div class="axis prio">' +
-          '<div class="ptop"><span class="badge b-requested">🔧 정비 요청</span><span class="badge ' + st0.cls + '">' + A.esc(st0.label) + '</span>' +
+          '<div class="ptop"><span class="badge b-requested">🔧 정비 요청</span>' +
             '<span class="n" style="margin-left:auto;font-size:11.5px;color:var(--ink3);font-weight:800">' + A.fmtMD(req0.at) + " " + A.fmtTime(req0.at) + " 접수</span></div>" +
           '<div style="margin-top:8px"><div class="pname">' + A.esc(first.plate) + " · " + A.esc(first.model) + '</div>' +
             '<div class="pmeta">' + A.esc(first.driver) + " 기사 · " + A.esc(first.type) + " · 마지막 점검 " + A.fmtDate(st0.lastIso) + " (" + (st0.left < 0 ? Math.abs(st0.left) + "일 초과" : "D-" + st0.left) + ")</div></div>" +
@@ -290,6 +290,7 @@
         if (r.sc.inputs.os) why.push("과속 " + r.sc.inputs.os);
         if (r.sc.inputs.pen) why.push("범칙금 " + r.sc.inputs.pen);
         if (r.sc.inputs.edu) why.push("교육 " + r.sc.inputs.edu);
+        if (r.sc.bonus) why.push("무과속 +" + r.sc.bonus.toFixed(1));
         return '<div class="srow">' +
           '<span class="rk">' + (i + 1) + "</span>" +
           '<span class="nm"><b>' + A.esc(r.v.driver) + " · " + A.esc(r.v.plate) + "</b>" +
