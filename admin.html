@@ -286,15 +286,15 @@
       '<div class="srow shead"><span class="rk">#</span><span>기사 · 차량</span><span style="text-align:right">점수</span><span style="text-align:right">상태</span></div>' +
       (list.length ? list.map(function (r, i) {
         var g = A.scoreGrade(r.sc.score);
-        var why = [];
+        var why = [], plus = [];
         if (r.sc.inputs.os) why.push("과속 " + r.sc.inputs.os);
         if (r.sc.inputs.pen) why.push("범칙금 " + r.sc.inputs.pen);
         if (r.sc.inputs.edu) why.push("교육 " + r.sc.inputs.edu);
-        if (r.sc.bonus) why.push("무과속 +" + r.sc.bonus.toFixed(1));
+        if (r.sc.bonus) plus.push("무과속 +" + r.sc.bonus.toFixed(1));
         return '<div class="srow">' +
           '<span class="rk">' + (i + 1) + "</span>" +
           '<span class="nm"><b>' + A.esc(r.v.driver) + " · " + A.esc(r.v.plate) + "</b>" +
-            "<span>" + A.esc(r.v.model) + (why.length ? " · 감점 " + why.join(" / ") : " · 감점 없음") + "</span></span>" +
+            "<span>" + A.esc(r.v.model) + " · " + (why.length ? "감점 " + why.join(" / ") : "감점 없음") + (plus.length ? " · " + plus.join(" / ") : "") + "</span></span>" +
           '<span class="sc">' + r.sc.score.toFixed(1) + "<small> / 5</small></span>" +
           '<span class="st"><span class="grade ' + g.cls + '">' + g.label + "</span></span>" +
         "</div>";
