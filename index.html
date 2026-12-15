@@ -1,0 +1,1970 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f2338">
+<title>한성운수 기사·노조 앱 — 시안 (기사님 화면 / 관리자 화면)</title>
+<meta name="description" content="택시 회사·노조용 앱 시안: 운행 상태·실매출(로컬 저장), 회사 거점 안내, 단속 구간, 50대 차량 정비 요청, 공지·교육 게시판, 안전 운행 점수.">
+<style>
+  :root{
+    --bg:#eef1f5;
+    --card:#ffffff;
+    --ink:#101828;
+    --ink2:#4a5568;
+    --ink3:#8b95a5;
+    --line:#e3e8ef;
+    --navy:#0f2338;
+    --navy2:#1b3a5c;
+    --taxi:#ffc61a;
+    --taxi-dark:#e0a800;
+    --green:#0f9d58;
+    --green-bg:#e8f6ee;
+    --red:#dc3d2b;
+    --red-bg:#fdeceb;
+    --amber:#b25e00;
+    --amber-bg:#fff4e0;
+    --blue:#1570ef;
+    --blue-bg:#eaf2ff;
+    --radius:16px;
+    --shadow:0 1px 2px rgba(16,24,40,.06), 0 8px 24px -12px rgba(16,24,40,.18);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,-apple-system,"Segoe UI",sans-serif;
+    font-size:16px;line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:40px;
+  }
+  body.no-scroll{overflow:hidden}
+  h1,h2,h3,h4,p,ul,ol{margin:0;padding:0}
+  li{list-style:none}
+  button{font-family:inherit;font-size:inherit;color:inherit;cursor:pointer;border:0;background:none}
+  input,select,textarea{font-family:inherit;font-size:15px;color:var(--ink)}
+  a{color:var(--blue);text-decoration:none}
+
+  /* ---------- app bar ---------- */
+  .appbar{
+    position:sticky;top:0;z-index:40;
+    background:linear-gradient(180deg,var(--navy) 0%, #142c46 100%);
+    color:#fff;
+    box-shadow:0 2px 12px rgba(15,35,56,.28);
+  }
+  .appbar-inner{
+    max-width:1240px;margin:0 auto;padding:10px 14px 12px;
+    display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  }
+  .brand{display:flex;align-items:center;gap:10px;min-width:0}
+  .brand-mark{
+    width:38px;height:38px;border-radius:11px;flex:0 0 auto;
+    background:var(--taxi);color:#3a2a00;
+    display:grid;place-items:center;font-size:20px;
+  }
+  .brand strong{font-size:16px;letter-spacing:-.2px;display:block}
+  .brand strong .lite{font-weight:600;color:#b9c8da}
+  .brand-sub{font-size:11.5px;color:#9fb2c8;margin-top:1px}
+  .demo-pill{
+    display:inline-block;padding:1px 7px;border-radius:99px;
+    background:rgba(255,198,26,.18);color:#ffd968;border:1px solid rgba(255,198,26,.35);
+    font-size:10.5px;font-weight:700;
+  }
+  .viewswitch{
+    margin-left:auto;display:flex;background:rgba(255,255,255,.10);
+    border:1px solid rgba(255,255,255,.16);border-radius:13px;padding:4px;gap:4px;
+    width:100%;
+  }
+  .vs-btn{
+    flex:1 1 0;padding:10px 12px;border-radius:10px;font-size:14px;font-weight:700;color:#c6d4e4;
+    white-space:nowrap;transition:.15s;
+  }
+  .vs-btn.is-on{background:var(--taxi);color:#332700;box-shadow:0 1px 6px rgba(0,0,0,.25)}
+  @media(min-width:760px){
+    .viewswitch{width:auto;margin-left:auto}
+    .vs-btn{flex:0 0 auto;padding:10px 22px;font-size:14.5px}
+  }
+
+  /* ---------- shell ---------- */
+  main{max-width:1240px;margin:0 auto;padding:14px 14px 0}
+  .view{display:none}
+  .view.is-on{display:block}
+  .scope-note{
+    display:flex;gap:8px;align-items:flex-start;
+    font-size:12px;color:var(--ink2);background:#fff;border:1px dashed var(--line);
+    border-radius:12px;padding:9px 12px;margin-bottom:12px;
+  }
+
+  /* ---------- layout grid ---------- */
+  .layout{
+    display:grid;gap:14px;grid-template-columns:1fr;
+    grid-template-areas:
+      "banner" "status" "hot" "score" "fare" "board" "places" "zones" "scope";
+  }
+  @media(min-width:1080px){
+    .layout{
+      grid-template-columns:minmax(0,1fr) 372px;
+      grid-template-areas:
+        "banner banner"
+        "status places"
+        "hot    places"
+        "score  zones"
+        "fare   zones"
+        "board  scope"
+        "board  .";
+      align-items:start;
+    }
+    .k-places{position:sticky;top:96px}
+  }
+  .k-banner{grid-area:banner}.k-status{grid-area:status}.k-score{grid-area:score}
+  .k-fare{grid-area:fare}.k-board{grid-area:board}.k-places{grid-area:places}
+  .k-zones{grid-area:zones}.k-scope{grid-area:scope}.k-hot{grid-area:hot}
+  .layout > *{min-width:0}
+  .card,.banner{min-width:0;overflow-wrap:break-word}
+  .veh-pick select,.area-row select{min-width:0;max-width:100%}
+  .card-head h2{min-width:0}
+
+  /* ---------- 콜 핫플 / 관외 복귀 ---------- */
+  .hot-now{
+    display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:var(--ink2);
+    background:#f7f9fc;border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin:10px 0;
+  }
+  .hot-now b{color:var(--ink)}
+  .hot-list{display:grid;gap:7px}
+  .hot{
+    display:flex;gap:9px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;
+    padding:10px 11px;background:#fff;
+  }
+  .hot .h-rank{
+    width:22px;height:22px;flex:0 0 auto;border-radius:8px;background:var(--navy);color:#fff;
+    display:grid;place-items:center;font-size:11px;font-weight:900;margin-top:1px;
+  }
+  .hot.top .h-rank{background:var(--taxi);color:#332700}
+  .hot .h-body{flex:1 1 auto;min-width:0}
+  .hot .h-name{font-weight:800;font-size:13.5px;letter-spacing:-.2px}
+  .hot .h-why{font-size:11.5px;color:var(--ink2);margin-top:2px;line-height:1.45}
+  .hot .h-meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+  .hot .h-calls{background:#fff4e0;color:#8a4b00;font-size:11px;font-weight:900;border-radius:7px;padding:2px 7px}
+  .hot .h-dist{background:#eaf2ff;color:#1257b8;font-size:11px;font-weight:800;border-radius:7px;padding:2px 7px}
+  .hot .h-area{background:#f2f5f9;color:#5b6472;font-size:11px;font-weight:800;border-radius:7px;padding:2px 7px}
+  .divider{border-top:1px dashed var(--line);margin:14px 0 12px}
+  .hot-sub{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:800;letter-spacing:-.2px;margin-bottom:4px}
+  .hot-sub .muted{margin-left:auto;font-weight:600;font-size:11.5px;color:var(--ink3)}
+  .area-row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+  .area-row select{
+    flex:1 1 190px;min-height:44px;border-radius:12px;border:1px solid var(--line);
+    background:#fbfcfe;padding:0 12px;font-weight:700;
+  }
+  .zone-state{
+    display:flex;gap:8px;align-items:flex-start;border-radius:12px;padding:10px 12px;margin-top:10px;
+    font-size:12.5px;line-height:1.5;border:1px solid;
+  }
+  .zone-in{background:var(--green-bg);border-color:#cfe9db;color:#0b6b3f}
+  .zone-out{background:var(--red-bg);border-color:#f6c9c3;color:#8f2314}
+  .zone-state b{font-weight:900}
+  .ret-list{display:grid;gap:7px;margin-top:9px}
+  .ret{
+    display:flex;gap:9px;align-items:center;border:1px solid #c3d9fb;background:#f5f9ff;
+    border-radius:12px;padding:10px 11px;
+  }
+  .ret .r-name{font-weight:800;font-size:13px;letter-spacing:-.2px}
+  .ret .r-why{font-size:11.5px;color:var(--ink2);margin-top:2px}
+  .ret .r-body{flex:1 1 auto;min-width:0}
+  .ret .r-km{font-weight:900;font-size:12.5px;color:var(--navy);white-space:nowrap;text-align:right}
+  .ret .r-km span{display:block;font-size:10.5px;color:var(--ink3);font-weight:700}
+
+  /* ---------- cards ---------- */
+  .card{
+    background:var(--card);border-radius:var(--radius);
+    box-shadow:var(--shadow);border:1px solid rgba(227,232,239,.9);
+    padding:16px;
+  }
+  .card + .card{margin-top:0}
+  .card-head{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+  .card-head h2{font-size:16.5px;font-weight:800;letter-spacing:-.3px}
+  .card-head .muted{margin-left:auto;font-size:12.5px;color:var(--ink3);font-weight:600}
+  .sub{font-size:12.5px;color:var(--ink2);line-height:1.55}
+  .hint{font-size:11.5px;color:var(--ink3);line-height:1.5;margin-top:10px}
+
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;
+    min-height:44px;padding:0 16px;border-radius:12px;font-weight:700;font-size:14.5px;
+    border:1px solid transparent;transition:.15s;
+  }
+  .btn:active{transform:scale(.985)}
+  .btn-primary{background:var(--navy);color:#fff}
+  .btn-primary:hover{background:var(--navy2)}
+  .btn-yellow{background:var(--taxi);color:#332700}
+  .btn-ghost{background:#f4f6f9;color:var(--ink2);border-color:var(--line)}
+  .btn-ghost:hover{background:#eaeef3}
+  .btn-danger{background:var(--red-bg);color:var(--red);border-color:#f6c9c3}
+  .btn-sm{min-height:36px;padding:0 12px;font-size:13px;border-radius:10px}
+
+  .badge{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:99px;font-size:11.5px;font-weight:800;letter-spacing:-.2px}
+  .b-requested{background:var(--blue-bg);color:#1257b8}
+  .b-overdue{background:var(--red-bg);color:var(--red)}
+  .b-due{background:var(--amber-bg);color:var(--amber)}
+  .b-normal{background:var(--green-bg);color:var(--green)}
+  .b-lock{background:#f1f3f7;color:#5b6472}
+  .b-edu{background:#f3ecff;color:#6b3fd4}
+
+  /* category colors */
+  .c-urgent{background:#fdeceb;color:#c02a17}
+  .c-labor{background:#eaf2ff;color:#1257b8}
+  .c-safety{background:#f3ecff;color:#6b3fd4}
+  .c-vehicle{background:#e8f6ee;color:#0b7a45}
+
+  /* ---------- maintenance banner ---------- */
+  .banner{
+    grid-area:banner;border-radius:var(--radius);padding:14px 16px;
+    display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;
+    border:1px solid;box-shadow:var(--shadow);
+  }
+  .banner .bx-icon{font-size:22px;line-height:1.1}
+  .banner .bx-body{flex:1 1 240px;min-width:0}
+  .banner .bx-title{font-weight:800;font-size:15px;letter-spacing:-.2px}
+  .banner .bx-sub{font-size:12.5px;margin-top:3px;opacity:.9;line-height:1.5}
+  .banner .bx-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .bx-overdue{background:linear-gradient(180deg,#fff5f4,#fdeceb);border-color:#f7c9c3;color:#8f2314}
+  .bx-due{background:linear-gradient(180deg,#fffaf0,#fff4e0);border-color:#f5dcb0;color:#7a4400}
+  .bx-requested{background:linear-gradient(180deg,#f5f9ff,#eaf2ff);border-color:#c3d9fb;color:#123f80}
+  .bx-normal{background:#fff;border-color:#cfe9db;color:#0b6b3f}
+
+  /* ---------- driver top (vehicle + status) ---------- */
+  .veh-pick{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+  .veh-pick select{
+    flex:1 1 180px;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);
+    background:#fbfcfe;font-weight:700;
+  }
+  .veh-meta{font-size:12px;color:var(--ink2);margin-top:6px}
+  .veh-meta b{color:var(--ink)}
+  .status-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:4px}
+  .st-btn{
+    border:1.5px solid var(--line);background:#fbfcfe;border-radius:14px;
+    padding:12px 6px;text-align:center;transition:.15s;
+  }
+  .st-btn .st-ico{font-size:20px;display:block;line-height:1.2}
+  .st-btn .st-label{display:block;font-weight:800;font-size:14.5px;margin-top:2px}
+  .st-btn .st-hint{display:block;font-size:11px;color:var(--ink3);margin-top:1px}
+  .st-btn:hover{border-color:#c9d4e2}
+  .st-btn.is-on{background:var(--navy);border-color:var(--navy);color:#fff;box-shadow:0 6px 16px -8px rgba(15,35,56,.6)}
+  .st-btn.is-on .st-hint{color:#b8c9dc}
+  .st-now{
+    margin-top:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+    background:#f7f9fc;border:1px solid var(--line);border-radius:12px;padding:9px 12px;font-size:13px;
+  }
+  .st-now b{font-weight:800}
+  .pulse{width:8px;height:8px;border-radius:99px;background:var(--green);box-shadow:0 0 0 0 rgba(15,157,88,.5);animation:pulse 1.8s infinite}
+  @keyframes pulse{70%{box-shadow:0 0 0 9px rgba(15,157,88,0)}100%{box-shadow:0 0 0 0 rgba(15,157,88,0)}}
+
+  /* ---------- score ---------- */
+  .score-top{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}
+  .score-num{font-size:44px;font-weight:900;letter-spacing:-2px;line-height:1;color:var(--navy)}
+  .score-num span{font-size:16px;font-weight:800;color:var(--ink3);letter-spacing:-.3px;margin-left:2px}
+  .score-bars{flex:1 1 180px;min-width:150px}
+  .score-bar{height:12px;border-radius:99px;background:#edf1f6;overflow:hidden}
+  .score-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ffc61a,#ff9d2e);transition:width .4s}
+  .score-cap{display:flex;justify-content:space-between;font-size:11px;color:var(--ink3);margin-top:5px;font-weight:600}
+  .factors{margin-top:14px;border-top:1px dashed var(--line);padding-top:12px;display:grid;gap:9px}
+  .factor{display:flex;gap:10px;align-items:flex-start;font-size:13.5px}
+  .factor .f-ico{width:20px;flex:0 0 auto;text-align:center}
+  .factor .f-body{flex:1 1 auto;min-width:0}
+  .factor .f-body b{font-weight:800}
+  .factor .f-note{display:block;font-size:11.5px;color:var(--ink3);margin-top:1px}
+  .delta{font-weight:900;font-size:12.5px;white-space:nowrap;padding:2px 7px;border-radius:8px}
+  .delta.minus{background:var(--red-bg);color:var(--red)}
+  .delta.plus{background:var(--green-bg);color:var(--green)}
+  .delta.zero{background:#f1f3f7;color:var(--ink3)}
+  .pen-list{margin-top:8px;display:grid;gap:6px}
+  .pen-item{
+    display:flex;gap:8px;align-items:center;font-size:12.5px;
+    background:#fff7f6;border:1px solid #f7d3ce;border-radius:10px;padding:7px 10px;
+  }
+  .pen-item .pen-t{margin-left:auto;font-weight:800;color:var(--red)}
+
+  .guide{
+    margin-top:14px;border-radius:14px;padding:13px 14px;
+    background:linear-gradient(180deg,#0f2338,#173350);color:#eaf2ff;
+  }
+  .guide h3{font-size:13.5px;font-weight:800;display:flex;align-items:center;gap:6px}
+  .guide .g-target{font-size:11.5px;color:#9fb8d4;margin-top:2px}
+  .g-items{display:grid;gap:8px;margin-top:10px}
+  .g-item{display:flex;gap:9px;align-items:center;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:11px;padding:9px 11px}
+  .g-item .g-ico{font-size:15px}
+  .g-item .g-txt{flex:1 1 auto;min-width:0;font-size:12.5px;line-height:1.45}
+  .g-item .g-txt b{font-weight:800;color:#fff}
+  .g-item .g-txt span{display:block;color:#a8c1da;font-size:11.5px}
+  .g-item .g-gain{font-weight:900;color:var(--taxi);font-size:13px;white-space:nowrap}
+  .g-item .btn-sm{background:var(--taxi);color:#332700;min-height:32px;padding:0 10px;font-size:12px}
+
+  .score-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .score-actions .btn{flex:1 1 150px}
+
+  /* ---------- fare ---------- */
+  .fare-total{
+    display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;
+    background:#f7f9fc;border:1px solid var(--line);border-radius:13px;padding:12px 14px;
+  }
+  .fare-total .lbl{font-size:12.5px;color:var(--ink2);font-weight:700}
+  .fare-total .amt{font-size:24px;font-weight:900;letter-spacing:-.8px;color:var(--navy);margin-left:auto}
+  .fare-total .cnt{font-size:11.5px;color:var(--ink3);font-weight:700}
+  .quicks{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+  .quick{
+    border:1px solid var(--line);background:#fbfcfe;border-radius:10px;
+    padding:8px 12px;font-size:13px;font-weight:800;color:var(--navy2);
+  }
+  .quick:hover{background:#f1f5fa}
+  .fare-form{display:flex;gap:8px;margin-top:10px}
+  .fare-form input{
+    flex:1 1 auto;min-width:0;min-height:46px;border-radius:12px;border:1px solid var(--line);
+    padding:0 14px;background:#fbfcfe;font-weight:700;
+  }
+  .fare-form input:focus{outline:2px solid rgba(21,112,239,.35);outline-offset:1px}
+  .fare-list{display:grid;gap:6px;margin-top:10px}
+  .fare-row{display:flex;align-items:center;gap:8px;font-size:13.5px;padding:8px 2px;border-bottom:1px dashed var(--line)}
+  .fare-row:last-child{border-bottom:0}
+  .fare-row .f-time{font-size:12px;color:var(--ink3);width:46px;flex:0 0 auto}
+  .fare-row .f-amt{font-weight:800;margin-left:auto}
+  .fare-row .f-del{color:var(--ink3);font-size:12px;padding:4px 6px;border-radius:8px}
+  .fare-row .f-del:hover{background:#f4f6f9;color:var(--red)}
+  .empty{font-size:12.5px;color:var(--ink3);padding:12px 2px}
+
+  /* ---------- board ---------- */
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .chip{
+    border:1px solid var(--line);background:#fff;border-radius:99px;padding:7px 13px;
+    font-size:12.5px;font-weight:800;color:var(--ink2);white-space:nowrap;
+  }
+  .chip .n{font-weight:800;color:var(--ink3);margin-left:3px;font-size:11.5px}
+  .chip.is-on{background:var(--navy);border-color:var(--navy);color:#fff}
+  .chip.is-on .n{color:#a8c1da}
+  .switch{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--ink2);cursor:pointer;user-select:none}
+  .switch input{width:18px;height:18px;accent-color:var(--navy);margin:0}
+  .post-list{display:grid;gap:8px;margin-top:10px}
+  .post{
+    display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--line);
+    border-radius:13px;padding:12px 13px;transition:.15s;
+  }
+  .post:hover{border-color:#c7d5e5;background:#fcfdff}
+  .post.is-pinned{background:linear-gradient(180deg,#fffdf5,#fff);border-color:#f0e2b8}
+  .post .p-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .post .p-title{font-weight:800;font-size:14px;letter-spacing:-.2px;margin-top:5px;line-height:1.4}
+  .post .p-meta{font-size:11.5px;color:var(--ink3);margin-top:4px}
+  .post .p-new{background:var(--taxi);color:#332700;font-size:10.5px;font-weight:900;border-radius:6px;padding:1px 6px}
+  .post .p-read{font-size:10.5px;color:var(--green);font-weight:800}
+
+  /* ---------- places / zones ---------- */
+  .place-list{display:grid;gap:8px;margin-top:10px}
+  .place{
+    border:1px solid var(--line);border-radius:13px;padding:11px 12px;background:#fff;
+  }
+  .place .pl-top{display:flex;align-items:flex-start;gap:8px}
+  .place .pl-ico{font-size:17px;line-height:1.2}
+  .place .pl-name{font-weight:800;font-size:13.5px;flex:1 1 auto;min-width:0;letter-spacing:-.2px}
+  .place .pl-dist{font-size:11.5px;font-weight:800;color:var(--blue);white-space:nowrap}
+  .place .pl-meta{font-size:11.5px;color:var(--ink2);margin-top:4px;line-height:1.5}
+  .place .pl-tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+  .tag{background:#f2f5f9;color:#5b6472;font-size:10.5px;font-weight:700;border-radius:7px;padding:2px 6px}
+  .tag.on{background:var(--green-bg);color:var(--green)}
+  .tag.off{background:#f6f1f0;color:#a35a4a}
+  .place .pl-acts{display:flex;gap:6px;margin-top:8px}
+  .place .pl-acts a,.place .pl-acts button{
+    font-size:11.5px;font-weight:800;border:1px solid var(--line);border-radius:9px;padding:5px 9px;background:#fbfcfe;color:var(--navy2);
+  }
+  .zone-list{display:grid;gap:8px;margin-top:10px}
+  .zone{border:1px solid var(--line);border-radius:13px;padding:11px 12px;background:#fff}
+  .zone .z-top{display:flex;align-items:center;gap:6px}
+  .zone .z-name{font-weight:800;font-size:13.5px;letter-spacing:-.2px}
+  .zone .z-desc{font-size:11.5px;color:var(--ink2);margin-top:4px;line-height:1.5}
+  .zone .z-time{font-size:11px;color:var(--ink3);margin-top:3px}
+  .risk{font-size:10.5px;font-weight:900;border-radius:7px;padding:2px 6px;margin-left:auto;white-space:nowrap}
+  .risk-high{background:var(--red-bg);color:var(--red)}
+  .risk-mid{background:var(--amber-bg);color:var(--amber)}
+  .risk-low{background:#f1f3f7;color:var(--ink2)}
+
+  .scope-card{background:#fbfcfe}
+  .scope-card li{font-size:12.5px;color:var(--ink2);display:flex;gap:7px;padding:5px 0;line-height:1.5}
+  .scope-card li b{color:var(--ink)}
+
+  /* ---------- admin ---------- */
+  .adm-tabbar{display:flex;gap:6px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:5px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .adm-tab{flex:1 1 0;padding:10px 8px;border-radius:10px;font-size:13.5px;font-weight:800;color:var(--ink2);text-align:center;white-space:nowrap}
+  .adm-tab.is-on{background:var(--navy);color:#fff}
+  .adm-sub{font-size:12.5px;color:var(--ink2);margin:-4px 0 12px}
+
+  .tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px}
+  @media(min-width:720px){.tiles{grid-template-columns:repeat(5,1fr)}}
+  .tile{background:#fff;border:1px solid var(--line);border-radius:13px;padding:11px 12px;box-shadow:var(--shadow)}
+  .tile .t-lbl{font-size:11.5px;color:var(--ink3);font-weight:700}
+  .tile .t-val{font-size:22px;font-weight:900;letter-spacing:-.8px;margin-top:2px;color:var(--navy)}
+  .tile.warn .t-val{color:var(--amber)}
+  .tile.danger .t-val{color:var(--red)}
+  .tile.ok .t-val{color:var(--green)}
+
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+  .toolbar input[type=search]{
+    flex:1 1 180px;min-height:42px;border-radius:11px;border:1px solid var(--line);
+    padding:0 12px;background:#fbfcfe;font-size:13.5px;
+  }
+  .tablewrap{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:var(--shadow)}
+  table.vt{width:100%;border-collapse:collapse;font-size:12.5px}
+  table.vt th{
+    text-align:left;font-size:11px;color:var(--ink3);font-weight:800;letter-spacing:.2px;
+    padding:10px 10px;background:#f7f9fc;border-bottom:1px solid var(--line);white-space:nowrap;
+  }
+  table.vt td{padding:10px;border-bottom:1px solid #f0f3f7;vertical-align:middle}
+  table.vt tr:last-child td{border-bottom:0}
+  table.vt tr:hover td{background:#fcfdff}
+  .plate{font-weight:900;letter-spacing:-.2px;white-space:nowrap}
+  .muted-sm{font-size:11px;color:var(--ink3)}
+  .vt-cards{display:grid;gap:8px}
+  @media(min-width:900px){.vt-cards{display:none}}
+  @media(max-width:899px){.tablewrap{display:none}}
+  .vcard{background:#fff;border:1px solid var(--line);border-radius:13px;padding:11px 12px;box-shadow:var(--shadow)}
+  .vcard .vc-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .vcard .vc-meta{font-size:11.5px;color:var(--ink2);margin-top:5px;line-height:1.55}
+  .vcard .vc-acts{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
+  .req-note{font-size:11.5px;color:#1257b8;background:var(--blue-bg);border-radius:8px;padding:5px 8px;margin-top:6px;line-height:1.45}
+
+  .rate-row{background:#fff;border:1px solid var(--line);border-radius:13px;padding:12px;box-shadow:var(--shadow)}
+  .rate-row + .rate-row{margin-top:8px}
+  .rate-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .rate-title{font-weight:800;font-size:13.5px;letter-spacing:-.2px;flex:1 1 200px;min-width:0}
+  .rate-num{font-weight:900;font-size:13px;color:var(--navy)}
+  .rate-bar{height:9px;border-radius:99px;background:#edf1f6;overflow:hidden;margin-top:8px}
+  .rate-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#2e7d4f,#0f9d58)}
+  .rate-meta{display:flex;justify-content:space-between;font-size:11px;color:var(--ink3);margin-top:5px;font-weight:600}
+  .unread-list{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+  .uname{background:#f7f9fc;border:1px solid var(--line);border-radius:8px;font-size:11.5px;padding:3px 8px;color:var(--ink2);font-weight:700}
+
+  .form-grid{display:grid;gap:9px;margin-top:10px}
+  @media(min-width:700px){.form-grid.two{grid-template-columns:1fr 1fr}}
+  .field label{display:block;font-size:11.5px;font-weight:800;color:var(--ink2);margin-bottom:4px}
+  .field input,.field select,.field textarea{
+    width:100%;min-height:44px;border-radius:11px;border:1px solid var(--line);
+    padding:10px 12px;background:#fbfcfe;
+  }
+  .field textarea{min-height:84px;resize:vertical;line-height:1.5}
+  .field input:focus,.field select:focus,.field textarea:focus{outline:2px solid rgba(21,112,239,.3);outline-offset:1px}
+
+  /* ---------- modal ---------- */
+  .modal-backdrop{
+    position:fixed;inset:0;z-index:80;background:rgba(11,20,32,.55);
+    display:flex;align-items:flex-end;justify-content:center;padding:0;
+    backdrop-filter:blur(2px);
+  }
+  @media(min-width:700px){.modal-backdrop{align-items:center;padding:20px}}
+  .modal{
+    background:#fff;width:100%;max-width:560px;max-height:88vh;overflow:auto;
+    border-radius:18px 18px 0 0;padding:18px;box-shadow:0 -8px 40px rgba(0,0,0,.3);
+  }
+  @media(min-width:700px){.modal{border-radius:18px}}
+  .modal h3{font-size:17px;font-weight:900;letter-spacing:-.4px;line-height:1.35}
+  .modal .m-meta{font-size:11.5px;color:var(--ink3);margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .modal .m-body{margin-top:14px;font-size:13.5px;line-height:1.65;color:#2b3648}
+  .modal .m-body p + p{margin-top:9px}
+  .modal .m-foot{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+  .modal .m-foot .btn{flex:1 1 130px}
+  .edu-note{margin-top:12px;background:#f3ecff;border:1px solid #ddd0fb;color:#5b2fc0;border-radius:11px;padding:9px 11px;font-size:12px;line-height:1.5}
+  .read-done{flex:1 1 100%;background:var(--green-bg);color:#0b6b3f;border-radius:11px;padding:10px 12px;font-size:13px;font-weight:800;text-align:center}
+  .sym-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin-top:6px}
+  .sym{border:1.5px solid var(--line);border-radius:11px;padding:11px 8px;font-size:13px;font-weight:800;background:#fbfcfe;text-align:center}
+  .sym.is-on{background:var(--navy);border-color:var(--navy);color:#fff}
+
+  /* ---------- toast ---------- */
+  .toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:120;display:grid;gap:8px;width:calc(100% - 32px);max-width:420px}
+  .toast{
+    background:#0f2338;color:#fff;border-radius:12px;padding:11px 14px;font-size:13px;font-weight:700;
+    box-shadow:0 10px 30px -8px rgba(0,0,0,.5);animation:tin .22s ease-out;line-height:1.45;
+  }
+  .toast.out{opacity:0;transform:translateY(6px);transition:.3s}
+  @keyframes tin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  footer{max-width:1240px;margin:22px auto 0;padding:0 14px;font-size:11.5px;color:var(--ink3);line-height:1.6}
+  footer b{color:var(--ink2)}
+</style>
+</head>
+<body>
+
+<header class="appbar">
+  <div class="appbar-inner">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">🚕</span>
+      <div>
+        <strong>한성운수 <span class="lite">기사·노조 앱</span></strong>
+        <div class="brand-sub">서울31사 · 50대 · <span class="demo-pill">시연용 시안</span></div>
+      </div>
+    </div>
+    <div class="viewswitch" role="tablist" aria-label="화면 전환">
+      <button class="vs-btn is-on" data-action="view" data-view="driver" role="tab" aria-selected="true">기사님 화면</button>
+      <button class="vs-btn" data-action="view" data-view="admin" role="tab" aria-selected="false">관리자 화면</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section id="driverView" class="view is-on" aria-label="기사님 화면">
+    <div class="scope-note">
+      <span>ⓘ</span>
+      <div>시연용 시안입니다. <b>배차·콜 수락은 카카오T가 담당</b>하므로 이 앱에는 넣지 않았고, 주행 중 화면 경고(DriveGuard)도 콜 수락을 방해해 제외했습니다. 매출·운행 기록은 <b>기사님 폰에만</b> 저장됩니다.</div>
+    </div>
+    <div class="layout" id="driverBody"></div>
+  </section>
+
+  <section id="adminView" class="view" aria-label="관리자 화면">
+    <div id="adminBody"></div>
+  </section>
+</main>
+
+<footer>
+  <b>한성운수 기사·노조 앱 시안</b> — 회사명·차량·기사·공지는 모두 예시 데이터입니다.
+  개인 매출·운행 기록은 이 브라우저의 <b>localStorage</b>에만 저장되며 서버로 전송되지 않습니다(앱을 지우면 함께 삭제).
+  정비 요청·공지·점수 상태는 같은 브라우저 안에서 기사님 화면과 관리자 화면이 실시간으로 공유합니다.
+</footer>
+
+<div id="modalRoot"></div>
+<div id="toastRoot" class="toasts" aria-live="polite"></div>
+
+<script>
+"use strict";
+/* =========================================================
+   한성운수 기사·노조 앱 — 시연용 단일 파일 데모
+   - 서버 없음 · 외부 라이브러리 없음
+   - 개인 매출/운행 데이터는 localStorage 전용 (전송 코드 없음)
+   ========================================================= */
+
+/* ---------------- utils ---------------- */
+const $ = (sel, root) => (root || document).querySelector(sel);
+const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+const pad = n => String(n).padStart(2, "0");
+const now = () => new Date();
+const TODAY = (() => { const d = new Date(); d.setHours(0,0,0,0); return d; })();
+const DAY = 86400000;
+
+function addDays(d, n){ const x = new Date(d.getTime()); x.setDate(x.getDate() + n); return x; }
+function startOfDay(d){ const x = new Date(d.getTime()); x.setHours(0,0,0,0); return x; }
+function daysFromToday(iso){ return Math.round((TODAY - startOfDay(new Date(iso))) / DAY); }
+function isoAt(daysAgo, hh, mm){
+  const d = addDays(TODAY, -daysAgo); d.setHours(hh || 0, mm || 0, 0, 0); return d.toISOString();
+}
+function fmtDate(iso){ const d = new Date(iso); return d.getFullYear() + "." + pad(d.getMonth()+1) + "." + pad(d.getDate()); }
+function fmtMD(iso){ const d = new Date(iso); return (d.getMonth()+1) + "/" + d.getDate(); }
+function fmtTime(iso){ const d = new Date(iso); return pad(d.getHours()) + ":" + pad(d.getMinutes()); }
+function won(n){ return Number(n||0).toLocaleString("ko-KR") + "원"; }
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function uid(p){ return (p||"id") + Math.random().toString(36).slice(2,8); }
+function mulberry32(a){
+  return function(){
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+/* ---------------- static data ---------------- */
+const COMPANY = { name: "한성운수", garage: "서울 마포구 성산로 118", tel: "02-302-1100", ops: "02-302-1190", union: "02-302-1177" };
+
+const DRIVER_NAMES = [
+  "김현수","박성호","이재훈","최영식","정만수","강동현","조성래","윤태호","장민석","임재석",
+  "한상우","오세훈","서동철","신현우","권혁수","황보근","안재현","송길호","전명호","홍기태",
+  "문상철","백승현","허준영","남궁진","심재운","노현철","하태수","곽민수","성기훈","차영민",
+  "주상욱","우지호","구영탄","민경욱","나재민","진성호","지대현","유하늘","표승주","여상호",
+  "왕성민","엄태수","제갈훈","편상엽","국중호","마석진","두현우","방재호","탁영수","손경일"
+];
+
+const EV_MODELS = ["아이오닉 5","EV6","니로 EV","아이오닉 일렉트릭"];
+const LPG_MODELS = ["그랜저 LPG","K5 LPG","쏘나타 LPG","카니발 LPG"];
+const REGIONS = ["서울31사","서울31사","서울32사","서울70사"];
+
+const VEHICLES = (() => {
+  const rnd = mulberry32(20261215);
+  const out = [];
+  for (let i = 0; i < 50; i++){
+    const isEV = i % 3 === 0;
+    const model = (isEV ? EV_MODELS : LPG_MODELS)[i % 4];
+    const cycleDays = isEV ? 180 : 90;
+    const daysSince = Math.floor(rnd() * cycleDays * 1.16);
+    out.push({
+      id: "v" + pad(i + 1),
+      idx: i,
+      plate: REGIONS[i % 4] + " " + (1000 + (i * 163) % 8900),
+      type: isEV ? "전기" : "LPG",
+      model,
+      cycleDays,
+      lastService: addDays(TODAY, -daysSince).toISOString(),
+      driver: DRIVER_NAMES[i],
+      km: 210000 + Math.floor(rnd() * 390000)
+    });
+  }
+  return out;
+})();
+
+const CATS = {
+  urgent:  { label: "긴급·공지",      cls: "c-urgent"  },
+  labor:   { label: "배차·노무·복지", cls: "c-labor"   },
+  safety:  { label: "안전·직무교육",  cls: "c-safety"  },
+  vehicle: { label: "차량·정비·충전", cls: "c-vehicle" }
+};
+
+const POSTS = [
+  {
+    id: "p1", cat: "urgent", pinned: true, date: isoAt(0, 8, 30), author: "회사 총무팀",
+    title: "[긴급] 12/16(수) 04:00~07:00 차고지 전기차 충전기 정기점검",
+    baseRead: 46,
+    body: [
+      "12월 16일(수) 04:00 ~ 07:00 사이 차고지 전기차 충전기 6기 정기점검으로 충전이 중단됩니다.",
+      "해당 시간에 출고하시는 기사님은 15일 밤 22시 이전까지 충전을 완료해 주시고, 부득이한 경우 도보 3분 거리의 성산 급속충전소를 이용해 주세요.",
+      "점검 중 충전기를 임의로 조작하지 마시고, 문의는 총무팀 " + COMPANY.tel + "로 연락 주세요."
+    ]
+  },
+  {
+    id: "p2", cat: "labor", pinned: false, date: isoAt(1, 17, 10), author: "한성운수 노동조합",
+    title: "노조 임시총회 소집 공고 (12/19 14:00 · 차고지 휴게실)",
+    baseRead: 42,
+    body: [
+      "한성운수 노동조합 임시총회를 아래와 같이 소집합니다.",
+      "일시: 12월 19일(토) 14:00 / 장소: 차고지 2층 기사 휴게실",
+      "안건: ① 2027년 임금협약 요구안 확정 ② 격일제 근무 개선 TF 구성 ③ 기타 안건",
+      "참석이 어려우신 조합원은 18일까지 노조 사무국(" + COMPANY.union + ")으로 위임장을 제출해 주세요. 정족수 미달 시 총회가 연기됩니다."
+    ]
+  },
+  {
+    id: "p3", cat: "safety", pinned: false, required: true, date: isoAt(3, 9, 0), author: "안전관리팀",
+    title: "[필수] 겨울철 블랙아이스 대응 안전운전 교육 (12월분)",
+    baseRead: 43,
+    body: [
+      "12월분 필수 안전운전 교육입니다. 내용을 확인한 뒤 하단의 [내용을 확인했습니다]를 눌러 주세요.",
+      "① 기온이 0℃ 근처로 떨어지는 새벽·아침에는 교량·터널 출입구·그늘진 커브에서 블랙아이스가 생깁니다. 제한속도보다 20% 이상 감속하세요.",
+      "② 미끄러질 때는 급제동 대신 기어를 낮추고, 핸들을 미끄러지는 방향으로 부드럽게 돌립니다.",
+      "③ 위험 구간은 이 앱의 [단속·주의 구간]에서 출발 전에 확인할 수 있습니다.",
+      "확인 완료 시 안전 운행 점수에 즉시 반영되고, 교육 이수 증빙이 자동 저장됩니다."
+    ]
+  },
+  {
+    id: "p4", cat: "safety", pinned: false, required: true, date: isoAt(5, 10, 20), author: "안전관리팀",
+    title: "[필수] 교통사고 발생 시 현장 조치 및 보고 요령",
+    baseRead: 38,
+    body: [
+      "사고가 나면 ① 비상등을 켜고 안전한 곳으로 이동 ② 119 신고 및 부상자 확인 ③ 회사 상황실(" + COMPANY.ops + ", 24시간) 즉시 보고 ④ 상대 차량 번호와 보험 접수번호 기록 ⑤ 블랙박스 영상은 임의로 삭제하지 않습니다.",
+      "현장에서 임의로 합의하거나 보고를 미루면 보험 처리에 불리할 수 있습니다. 반드시 상황실과 먼저 통화해 주세요."
+    ]
+  },
+  {
+    id: "p5", cat: "vehicle", pinned: false, date: isoAt(6, 14, 0), author: "정비반",
+    title: "전기차 배터리 예열·급속충전 요령 (겨울철 주행거리 확보)",
+    baseRead: 31,
+    body: [
+      "출발 20~30분 전 충전 케이블을 연결한 상태로 배터리를 예열하면 겨울철 주행거리를 10~15% 되찾을 수 있습니다.",
+      "급속충전은 80%까지만, 히터 대신 1단 시트열선을 쓰면 소모가 줄어듭니다. 장기 주차 시에는 배터리를 50% 정도로 맞춰 두세요.",
+      "충전기 고장은 정비반(" + COMPANY.tel + " 내선 2)으로 알려 주시면 당일 출동합니다."
+    ]
+  },
+  {
+    id: "p6", cat: "labor", pinned: false, date: isoAt(7, 11, 30), author: "노조 복지위원회",
+    title: "12월 복지포인트 신청 안내 (~12/23)",
+    baseRead: 44,
+    body: [
+      "12월 복지포인트 10만 원 신청을 12월 23일까지 접수합니다. 노조 사무국 방문 또는 전화(" + COMPANY.union + ")로 신청하세요.",
+      "사용처: 지정 병원·안경원·문화센터·스포츠센터. 미신청분은 12월 31일 소멸됩니다."
+    ]
+  },
+  {
+    id: "p7", cat: "urgent", pinned: true, date: isoAt(8, 16, 40), author: "회사 안전관리팀",
+    title: "연말 음주운전 일제단속 대응 — 회사 지침 안내",
+    baseRead: 48,
+    body: [
+      "12월 15일부터 1월 15일까지 경찰 음주운전 일제단속이 시행됩니다.",
+      "회사는 음주운전 적발 시 즉시 운행 정지 및 위수탁 계약 해지 방침입니다. 전날 늦게까지 드신 경우 숙취 운행도 단속 대상이니 오전 운행을 삼가 주세요.",
+      "귀가 지원이 필요하면 노조 복지위(" + COMPANY.union + ")로 연락하시면 대리운전 비용을 지원합니다."
+    ]
+  },
+  {
+    id: "p8", cat: "vehicle", pinned: false, date: isoAt(10, 9, 10), author: "정비반",
+    title: "LPG 차량 연료필터 교환 일정 (차량번호별)",
+    baseRead: 27,
+    body: [
+      "2024년식 이전 LPG 차량은 12월 중 협력 정비공업사(성산로 42)에서 연료필터를 교환하세요.",
+      "예약은 정비반 " + COMPANY.tel + " 내선 2. 교환 소요 시간은 약 40분입니다."
+    ]
+  },
+  {
+    id: "p9", cat: "labor", pinned: false, date: isoAt(12, 13, 0), author: "회사 총무팀",
+    title: "차고지 1층 기사 휴게실 신설 및 운영 시간 안내",
+    baseRead: 40,
+    body: [
+      "차고지 1층에 기사 휴게실을 새로 만들었습니다. 운영 시간은 06:00~24:00입니다.",
+      "정수기·전자레인지·안마의자·수면실 4자리를 갖췄습니다. 이용 후 정리 부탁드립니다."
+    ]
+  }
+];
+
+const PLACES = [
+  { id: "pl1", cat: "garage", name: "한성운수 차고지", addr: COMPANY.garage, dist: 0, hours: "24시간", open: "24h",
+    tags: ["주차 50면","세차장","완속충전 6기","휴게실"], tel: COMPANY.tel, map: "한성운수 차고지 마포" },
+  { id: "pl2", cat: "charge", name: "성산 GS차지비 급속충전소", addr: "서울 마포구 월드컵로 32", dist: 0.8, hours: "24시간", open: "24h",
+    tags: ["급속 4기","100kW 2기","회원카드"], tel: "", map: "GS차지비 성산 충전소" },
+  { id: "pl3", cat: "food", name: "성산식당 (기사 할인)", addr: "서울 마포구 성산로 96", dist: 0.6, hours: "06:00~22:00", open: ["06:00","22:00"],
+    tags: ["기사 10% 할인","주차 3면","포장 가능"], tel: "02-302-7788", map: "성산식당 마포" },
+  { id: "pl4", cat: "repair", name: "한성 협력 정비공업사", addr: "서울 마포구 성산로 42", dist: 1.2, hours: "평일 08:30~18:30 / 토 09:00~13:00", open: ["08:30","18:30"],
+    tags: ["LPG·전기차 정비","예약 필수","대차 가능"], tel: "02-302-1120", map: "성산로 42 정비공업사" },
+  { id: "pl5", cat: "toilet", name: "월드컵공원 공영주차장 화장실", addr: "서울 마포구 월드컵로 108", dist: 1.5, hours: "24시간", open: "24h",
+    tags: ["남녀·장애인","주차 20면"], tel: "", map: "월드컵공원 공영주차장" },
+  { id: "pl6", cat: "garage", name: "성산동 공영주차장", addr: "서울 마포구 성산로 210", dist: 2.1, hours: "24시간", open: "24h",
+    tags: ["30면","10분 300원","월 정기권"], tel: "", map: "성산동 공영주차장" },
+  { id: "pl7", cat: "charge", name: "홍대입구 급속충전소", addr: "서울 마포구 양화로 160", dist: 3.4, hours: "24시간", open: "24h",
+    tags: ["급속 2기","50kW"], tel: "", map: "홍대입구 급속충전소" },
+  { id: "pl8", cat: "toilet", name: "망원한강공원 화장실", addr: "서울 마포구 마포나루길 467", dist: 2.8, hours: "05:00~24:00", open: ["05:00","24:00"],
+    tags: ["남녀","주차 가능"], tel: "", map: "망원한강공원 화장실" },
+  { id: "pl9", cat: "repair", name: "한성 세차장 (차고지 옆)", addr: "서울 마포구 성산로 120", dist: 0.1, hours: "07:00~20:00", open: ["07:00","20:00"],
+    tags: ["자동세차 8,000원","실내청소"], tel: "", map: "성산로 120 세차장" }
+];
+
+const PLACE_CATS = {
+  all:    { label: "전체" },
+  garage: { label: "차고지·주차", icon: "🅿️" },
+  charge: { label: "충전소",     icon: "⚡" },
+  toilet: { label: "화장실",     icon: "🚻" },
+  food:   { label: "식당·휴게",  icon: "🍚" },
+  repair: { label: "정비·세차",  icon: "🔧" }
+};
+
+/* ---- 콜 핫플 · 복귀 추천 데이터 (좌표는 시연용 근사값) ---- */
+const HOME = { name: "한성운수 차고지", lat: 37.5599, lng: 126.9105 };
+const ZONE_RADIUS_KM = 6; // 시연 기준: 차고지 반경 6km까지를 관내 영업구역으로 봄
+
+const SLOTS = [
+  { k: "commute", label: "출근", range: "06:30~10:30" },
+  { k: "lunch",   label: "점심", range: "10:30~15:00" },
+  { k: "evening", label: "퇴근", range: "15:00~21:00" },
+  { k: "night",   label: "심야", range: "21:00~06:30" }
+];
+
+const HOTSPOTS = {
+  commute: [
+    { name: "공덕역 · 마포역 오피스", area: "공덕", lat: 37.5443, lng: 126.9515, calls: "시간당 12~15건", why: "4개 노선 환승역, 8~9시 출근 집중", map: "공덕역" },
+    { name: "여의도역 · IFC 앞", area: "여의도", lat: 37.5219, lng: 126.9245, calls: "시간당 10~14건", why: "금융가 출근, 8시 이후 급증", map: "여의도역" },
+    { name: "신촌역 · 세브란스병원", area: "신촌", lat: 37.5551, lng: 126.9368, calls: "시간당 9~12건", why: "대학가·병원 통원 수요", map: "신촌역" },
+    { name: "홍대입구역 9번 출구", area: "홍대", lat: 37.5573, lng: 126.9236, calls: "시간당 8~10건", why: "공항철도 환승·호텔 체크아웃", map: "홍대입구역" }
+  ],
+  lunch: [
+    { name: "공덕역 · 마포역 오피스", area: "공덕", lat: 37.5443, lng: 126.9515, calls: "시간당 10~13건", why: "직장인 점심 외식 이동", map: "공덕역" },
+    { name: "여의도 IFC몰", area: "여의도", lat: 37.5252, lng: 126.9255, calls: "시간당 9~11건", why: "11:30~13:00 점심 단거리 다수", map: "IFC몰" },
+    { name: "서울역 · 남영역", area: "서울역", lat: 37.5547, lng: 126.9707, calls: "시간당 8~10건", why: "KTX·출장·관광 수요", map: "서울역" },
+    { name: "망원시장 · 망원역", area: "망원", lat: 37.5560, lng: 126.9010, calls: "시간당 7~9건", why: "시장·관광 수요, 주말 더 많음", map: "망원시장" }
+  ],
+  evening: [
+    { name: "여의도역 · IFC", area: "여의도", lat: 37.5219, lng: 126.9245, calls: "시간당 15~20건", why: "18시 이후 퇴근 러시·회식 이동", map: "여의도역" },
+    { name: "공덕역 · 마포역", area: "공덕", lat: 37.5443, lng: 126.9515, calls: "시간당 12~16건", why: "오피스 퇴근 + 회식 1차 이동", map: "공덕역" },
+    { name: "홍대입구역", area: "홍대", lat: 37.5573, lng: 126.9236, calls: "시간당 11~14건", why: "저녁 유동인구 최다 구간", map: "홍대입구역" },
+    { name: "상암 DMC", area: "상암", lat: 37.5766, lng: 126.8948, calls: "시간당 9~12건", why: "방송사·IT 야근 수요", map: "상암DMC" }
+  ],
+  night: [
+    { name: "홍대입구역 · 클럽거리", area: "홍대", lat: 37.5573, lng: 126.9236, calls: "시간당 14~18건", why: "심야 유동인구 1위, 22~01시 정점", map: "홍대입구역" },
+    { name: "합정역 · 망원 포차골목", area: "합정", lat: 37.5497, lng: 126.9139, calls: "시간당 8~11건", why: "술집·포차 귀가 수요", map: "합정역" },
+    { name: "강남역 (관외)", area: "강남", lat: 37.4979, lng: 127.0276, calls: "시간당 20건+", why: "관외 심야 콜 최다 — 복귀 판단 필요", map: "강남역" },
+    { name: "공덕역", area: "공덕", lat: 37.5443, lng: 126.9515, calls: "시간당 6~9건", why: "야근·막차 이후 단거리", map: "공덕역" }
+  ]
+};
+
+const AREAS = [
+  { id: "mapo",    name: "마포·합정 (관내)", lat: 37.5550, lng: 126.9100 },
+  { id: "gongdeok", name: "공덕·여의도",      lat: 37.5443, lng: 126.9515 },
+  { id: "yeouido", name: "여의도",            lat: 37.5219, lng: 126.9245 },
+  { id: "gangnam", name: "강남역",            lat: 37.4979, lng: 127.0276 },
+  { id: "gimpo",   name: "김포공항",          lat: 37.5583, lng: 126.7906 },
+  { id: "ilsan",   name: "일산 (정발산)",     lat: 37.6584, lng: 126.7730 },
+  { id: "pangyo",  name: "판교역",            lat: 37.3948, lng: 127.1112 },
+  { id: "suwon",   name: "수원역",            lat: 37.2657, lng: 127.0001 },
+  { id: "seongsu", name: "성수·서울숲",       lat: 37.5446, lng: 127.0559 },
+  { id: "nowon",   name: "노원·상계",         lat: 37.6542, lng: 127.0568 }
+];
+
+const RETURN_POINTS = [
+  { name: "합정역 · 홍대입구", lat: 37.5497, lng: 126.9139, why: "관내 복귀 후 콜 밀도 가장 높음", calls: "시간당 8~12건" },
+  { name: "공덕역 · 마포역",   lat: 37.5443, lng: 126.9515, why: "오피스·환승 수요, 복귀 동선상 유리", calls: "시간당 10~16건" },
+  { name: "상암 DMC",         lat: 37.5766, lng: 126.8948, why: "서북권 복귀 거점, 야근 수요", calls: "시간당 7~10건" },
+  { name: "마곡나루역",       lat: 37.5673, lng: 126.8275, why: "공항 방면 복귀 중간 기점", calls: "시간당 6~9건" },
+  { name: "용산역",           lat: 37.5299, lng: 126.9648, why: "강남·성수에서 돌아올 때 경유", calls: "시간당 8~11건" },
+  { name: "영등포역",         lat: 37.5156, lng: 126.9075, why: "여의도·김포 방면 복귀 거점", calls: "시간당 7~10건" },
+  { name: "양재역 · 강남대로", lat: 37.4844, lng: 127.0343, why: "판교·수원에서 올라올 때 첫 거점", calls: "시간당 9~13건" },
+  { name: "사당역",           lat: 37.4766, lng: 126.9816, why: "수원·판교 복귀 중간 기점", calls: "시간당 7~10건" }
+];
+
+const ZONES = [
+  { id: "z1", name: "성산로 (성산초교 → 홍대입구)", risk: "높음", type: "과속·신호위반",
+    desc: "제한 50km/h. 이동식 단속이 주 2~3회, 성산초교 앞 신호위반 카메라 있음.", time: "평일 07~10시 · 17~20시 집중" },
+  { id: "z2", name: "마포대로 (아현역 → 공덕역)", risk: "높음", type: "버스전용차로",
+    desc: "평일 07~22시 버스전용차로 운영. 진입 시 범칙금 6만 원, 토·일은 해제.", time: "평일 07:00~22:00" },
+  { id: "z3", name: "홍대입구역 2번 출구 앞", risk: "높음", type: "승차거부·호객 단속",
+    desc: "암행 단속 잦음. 승차거부·호객·부당요금 신고 다발 지역.", time: "매일 22:00~02:00" },
+  { id: "z4", name: "월드컵로 (모래내시장 앞)", risk: "보통", type: "불법주정차",
+    desc: "손님 승하차 시 3분 초과 주정차 단속. 시장 앞은 특히 주의.", time: "평일 09:00~18:00" },
+  { id: "z5", name: "강변북로 (성산대교 남단)", risk: "보통", type: "과속 (80km/h)",
+    desc: "고정식 카메라 2대. 내리막 구간에서 속도가 붙기 쉬움.", time: "24시간" }
+];
+
+/* ---------------- state ---------------- */
+const KEY = "hansung-taxi-union-demo.v1";
+let S = load();
+
+function pickMyVehicle(){
+  // 시연: 점검이 지난 차량을 '내 차'로 지정해 정비 알림 배너가 보이도록 함
+  const overdue = VEHICLES.find(v => daysFromToday(v.lastService) > v.cycleDays);
+  return (overdue || VEHICLES[6]).id;
+}
+
+function seed(){
+  return {
+    v: 1,
+    myVehicleId: null,
+    status: { value: "빈차", at: isoAt(0, 14, 52) },
+    fares: { [isoKey(TODAY)]: [
+      { id: "f1", amount: 45000, at: isoAt(0, 9, 24) },
+      { id: "f2", amount: 62000, at: isoAt(0, 11, 5) },
+      { id: "f3", amount: 35000, at: isoAt(0, 13, 41) }
+    ]},
+    reads: ["p3"],
+    overspeed: [{ id: "os1", at: isoAt(5, 9, 12), speed: 108, src: "GPS" }],
+    penalties: [],
+    requests: {
+      [VEHICLES[13].id]: { symptoms: ["브레이크"], memo: "제동할 때 앞쪽에서 '끼익' 소리, 페달이 조금 밀립니다.", at: isoAt(0, 13, 40), by: VEHICLES[13].driver }
+    },
+    svc: {},
+    posts: []
+  };
+}
+
+function isoKey(d){ return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate()); }
+
+function migrate(p){
+  const base = seed();
+  const out = Object.assign({}, base, p);
+  out.status = Object.assign({}, base.status, p.status || {});
+  out.fares = p.fares || {};
+  out.reads = Array.isArray(p.reads) ? p.reads : base.reads;
+  out.overspeed = Array.isArray(p.overspeed) ? p.overspeed : base.overspeed;
+  out.penalties = Array.isArray(p.penalties) ? p.penalties : [];
+  out.requests = p.requests || {};
+  out.svc = p.svc || {};
+  out.posts = Array.isArray(p.posts) ? p.posts : [];
+  return out;
+}
+
+function load(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if (raw) return migrate(JSON.parse(raw));
+  }catch(e){ console.warn("[demo] 저장 데이터를 읽지 못했습니다", e); }
+  return seed();
+}
+
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(S)); }
+  catch(e){
+    console.warn("[demo] 저장 실패", e);
+    toast("이 브라우저에서는 저장 공간을 쓸 수 없습니다.");
+  }
+}
+
+/* ---------------- view / ui state ---------------- */
+const UI = {
+  view: "driver",
+  hotSlot: "auto",
+  myArea: "mapo",
+  gpsPos: null,
+  admTab: "maint",
+  boardCat: "all",
+  unreadOnly: false,
+  placeCat: "all",
+  placeQuick: "all",
+  maintFilter: "all",
+  maintQuery: "",
+  openUnread: {}
+};
+
+/* ---------------- derived ---------------- */
+function myVehicle(){
+  if (!S.myVehicleId) S.myVehicleId = pickMyVehicle();
+  return VEHICLES.find(v => v.id === S.myVehicleId) || VEHICLES[0];
+}
+function allVehicles(){ return VEHICLES; }
+function allPosts(){
+  return POSTS.concat(S.posts).slice().sort((a, b) => {
+    if (!!b.pinned !== !!a.pinned) return b.pinned ? 1 : -1;
+    return new Date(b.date) - new Date(a.date);
+  });
+}
+function postById(id){ return allPosts().find(p => p.id === id); }
+function isRead(id){ return S.reads.indexOf(id) >= 0; }
+
+function vState(v){
+  const req = S.requests[v.id];
+  const lastIso = S.svc[v.id] || v.lastService;
+  const days = daysFromToday(lastIso);
+  const left = v.cycleDays - days;
+  if (req) return { code: "requested", label: "정비 요청", cls: "b-requested", left, days, lastIso, req };
+  if (left < 0) return { code: "overdue", label: "점검 " + Math.abs(left) + "일 초과", cls: "b-overdue", left, days, lastIso };
+  if (left <= 14) return { code: "due", label: "점검 D-" + left, cls: "b-due", left, days, lastIso };
+  return { code: "normal", label: "정상", cls: "b-normal", left, days, lastIso };
+}
+
+function todaysFares(){
+  return (S.fares[isoKey(TODAY)] || []);
+}
+function todaysTotal(){
+  return todaysFares().reduce((a, f) => a + Number(f.amount || 0), 0);
+}
+
+function requiredPosts(){ return allPosts().filter(p => p.required); }
+function readRate(p){
+  const base = Number(p.baseRead || 0);
+  return Math.min(50, base + (isRead(p.id) ? 1 : 0));
+}
+function unreadNames(p){
+  const rate = readRate(p);
+  const idx = allPosts().indexOf(p);
+  const shift = (idx * 7 + 3) % 50;
+  const rotated = DRIVER_NAMES.slice(shift).concat(DRIVER_NAMES.slice(0, shift));
+  let list = rotated.slice(rate);
+  const me = myVehicle().driver;
+  if (isRead(p.id)) list = list.filter(n => n !== me);
+  else if (list.indexOf(me) < 0) list.push(me);
+  return list;
+}
+
+function scoreDetail(){
+  const v = myVehicle();
+  const overs = S.overspeed.filter(e => daysFromToday(e.at) <= 30);
+  const pen = S.penalties.filter(p => p.vehicleId === v.id && daysFromToday(p.at) <= 90);
+  const req = requiredPosts();
+  const unread = req.filter(p => !isRead(p.id));
+  const lastOs = S.overspeed.length
+    ? S.overspeed.map(e => new Date(e.at)).sort((a, b) => b - a)[0]
+    : null;
+  const streak = lastOs ? Math.max(0, daysFromToday(lastOs)) : 999;
+  const dedOs = Math.min(overs.length, 5) * 0.1;
+  const dedPen = Math.min(pen.length, 3) * 0.15;
+  const dedEdu = unread.length * 0.1;
+  const bonus = (streak >= 7 ? 0.1 : 0) + (streak >= 30 ? 0.1 : 0);
+  let score = 5 - dedOs - dedPen - dedEdu + bonus;
+  score = Math.max(0, Math.min(5, Math.round((score + 1e-9) * 10) / 10));
+  return { score, overs, pen, unread, req, streak, dedOs, dedPen, dedEdu, bonus, v };
+}
+
+function guideItems(d){
+  const items = [];
+  if (d.unread.length){
+    const p = d.unread[0];
+    items.push({
+      icon: "📘",
+      html: "<b>안전교육 확인</b> — " + esc(shortTitle(p.title)) +
+            "<span>" + d.unread.length + "건 미이수 · 1건 확인 시 +0.1점</span>",
+      gain: "+0.1",
+      action: "open-post",
+      postId: p.id,
+      btn: "바로 확인"
+    });
+  }
+  if (d.streak < 7){
+    items.push({ icon: "🚦", html: "<b>무과속 7일 연속</b> 달성<span>" + (7 - d.streak) + "일 더 무과속 유지 시 +0.1점</span>", gain: "+0.1" });
+  } else if (d.streak < 30){
+    items.push({ icon: "🚦", html: "<b>무과속 30일 연속</b> 달성<span>" + (30 - d.streak) + "일 더 유지 시 +0.1점</span>", gain: "+0.1" });
+  }
+  if (d.overs.length){
+    const remain = 30 - daysFromToday(d.overs[0].at);
+    items.push({ icon: "⏳", html: "<b>과속 감점 자동 해제</b><span>과속 " + d.overs.length + "건 · " + Math.max(0, remain) + "일 뒤 해제(+0.1점)</span>", gain: "+0.1" });
+  }
+  if (d.pen.length){
+    items.push({ icon: "📄", html: "<b>범칙금 처리 확인</b><span>납부·이의신청 확인 시 감점 해제</span>", gain: "+0.15" });
+  }
+  return items.slice(0, 3);
+}
+
+function shortTitle(t){ return t.replace(/^\[[^\]]+\]\s*/, "").length > 22 ? t.replace(/^\[[^\]]+\]\s*/, "").slice(0, 22) + "…" : t.replace(/^\[[^\]]+\]\s*/, ""); }
+
+/* 감점/가산 표시: 0.15는 그대로, 0.10은 0.1로 */
+function deltaText(v, sign){
+  const n = Number(Number(v).toFixed(2));
+  return (sign === "minus" ? "-" : sign === "plus" ? "+" : "") + n;
+}
+
+/* ---- 위치 기반 계산 ---- */
+function haversineKm(lat1, lng1, lat2, lng2){
+  const R = 6371, toRad = d => d * Math.PI / 180;
+  const dLat = toRad(lat2 - lat1), dLng = toRad(lng2 - lng1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
+}
+function currentSlot(){
+  if (UI.hotSlot !== "auto") return SLOTS.find(s => s.k === UI.hotSlot) || SLOTS[2];
+  const n = now(), m = n.getHours() * 60 + n.getMinutes();
+  if (m >= 390 && m < 630) return SLOTS[0];   // 06:30~10:30
+  if (m >= 630 && m < 900) return SLOTS[1];   // 10:30~15:00
+  if (m >= 900 && m < 1260) return SLOTS[2];  // 15:00~21:00
+  return SLOTS[3];                            // 21:00~06:30
+}
+function currentPosition(){
+  if (UI.myArea === "gps" && UI.gpsPos) return { name: "현재 위치 (GPS)", lat: UI.gpsPos.lat, lng: UI.gpsPos.lng };
+  const a = AREAS.find(x => x.id === UI.myArea);
+  return a ? { name: a.name, lat: a.lat, lng: a.lng } : { name: AREAS[0].name, lat: AREAS[0].lat, lng: AREAS[0].lng };
+}
+function etaMin(km){ return Math.max(3, Math.round(km * 2.7 / 5) * 5); }
+
+function isOpenNow(pl){
+  if (pl.open === "24h") return true;
+  if (!Array.isArray(pl.open)) return false;
+  const [oh, om] = pl.open[0].split(":").map(Number);
+  const [ch, cm] = pl.open[1].split(":").map(Number);
+  const n = now();
+  const mins = n.getHours() * 60 + n.getMinutes();
+  const from = oh * 60 + om;
+  let to = ch * 60 + cm;
+  if (to <= from) to += 24 * 60;
+  return mins >= from && mins <= to;
+}
+
+/* ---------------- toasts / modal ---------------- */
+function toast(msg){
+  const root = $("#toastRoot");
+  if (!root) return;
+  const el = document.createElement("div");
+  el.className = "toast";
+  el.textContent = msg;
+  root.appendChild(el);
+  setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 320); }, 2800);
+}
+
+function openModal(inner){
+  const root = $("#modalRoot");
+  root.innerHTML = '<div class="modal-backdrop" data-action="close-modal"><div class="modal" role="dialog" aria-modal="true">' + inner + "</div></div>";
+  document.body.classList.add("no-scroll");
+}
+function closeModal(){
+  $("#modalRoot").innerHTML = "";
+  document.body.classList.remove("no-scroll");
+}
+
+/* ---------------- commit ---------------- */
+function commit(){
+  save();
+  renderDriver();
+  renderAdmin();
+}
+
+/* =========================================================
+   DRIVER VIEW
+   ========================================================= */
+function renderDriver(){
+  const body = $("#driverBody");
+  if (!body) return;
+  const v = myVehicle();
+  const st = vState(v);
+  const d = scoreDetail();
+  body.innerHTML =
+    bannerHtml(v, st) +
+    statusCardHtml(v, st) +
+    hotCardHtml() +
+    scoreCardHtml(d) +
+    fareCardHtml() +
+    boardCardHtml() +
+    placesCardHtml() +
+    zonesCardHtml() +
+    scopeCardHtml();
+}
+
+/* --- 정비 알림 배너 --- */
+function bannerHtml(v, st){
+  if (st.code === "requested"){
+    return '<div class="banner bx-requested k-banner">' +
+      '<div class="bx-icon">🛠️</div>' +
+      '<div class="bx-body">' +
+        '<div class="bx-title">정비 요청 접수됨 · 정비반 확인 대기</div>' +
+        '<div class="bx-sub">' + esc(v.plate) + " · " + esc(v.model) + " · 신청 " + fmtMD(st.req.at) + " " + fmtTime(st.req.at) +
+          "<br>증상: " + esc((st.req.symptoms || []).join(", ")) + " · 관리자 화면에서 [정비 완료] 처리하면 즉시 바뀝니다.</div>" +
+        '<div class="bx-act">' +
+          '<button class="btn btn-sm btn-ghost" data-action="cancel-request">요청 취소</button>' +
+          '<button class="btn btn-sm btn-ghost" data-action="goto-admin">관리자 화면에서 확인</button>' +
+        "</div>" +
+      "</div></div>";
+  }
+  if (st.code === "overdue" || st.code === "due"){
+    const late = st.days - v.cycleDays;
+    return '<div class="banner ' + (st.code === "overdue" ? "bx-overdue" : "bx-due") + ' k-banner">' +
+      '<div class="bx-icon">' + (st.code === "overdue" ? "⚠️" : "🔔") + "</div>" +
+      '<div class="bx-body">' +
+        '<div class="bx-title">' + esc(v.plate) + " 정기점검 " +
+          (st.code === "overdue" ? late + "일 지났습니다" : "D-" + st.left) + "</div>" +
+        '<div class="bx-sub">' + esc(v.model) + " (" + esc(v.type) + ") · 마지막 정비 " + fmtDate(st.lastIso) +
+          " · 주기 " + v.cycleDays + "일<br>이상이 있으면 증상만 골라 바로 요청하세요. 정비반이 확인합니다.</div>" +
+        '<div class="bx-act">' +
+          '<button class="btn btn-sm btn-yellow" data-action="open-request">정비 요청</button>' +
+          '<button class="btn btn-sm btn-ghost" data-action="goto-admin">관리자 화면 보기</button>' +
+        "</div>" +
+      "</div></div>";
+  }
+  return '<div class="banner bx-normal k-banner">' +
+    '<div class="bx-icon">✅</div>' +
+    '<div class="bx-body">' +
+      '<div class="bx-title">정비 이상 없음</div>' +
+      '<div class="bx-sub">' + esc(v.plate) + " · 마지막 정비 " + fmtDate(st.lastIso) + " · 다음 점검까지 " + st.left + "일 남음</div>" +
+    "</div>" +
+    '<button class="btn btn-sm btn-ghost" data-action="open-request">이상 발견 시 요청</button>' +
+    "</div>";
+}
+
+/* --- 운행 상태 + 내 차량 --- */
+function statusCardHtml(v){
+  const order = [
+    { v: "운행중", icon: "🚖", hint: "손님 탑승" },
+    { v: "빈차",   icon: "🟢", hint: "콜 대기" },
+    { v: "휴식",   icon: "☕", hint: "식사·휴게" }
+  ];
+  const cur = S.status.value;
+  const other = VEHICLES.filter(x => x.id !== v.id);
+  return '<div class="card k-status">' +
+    '<div class="card-head"><h2>내 운행 상태</h2><span class="muted">원터치 전환</span></div>' +
+    '<div class="status-row">' +
+      order.map(o =>
+        '<button class="st-btn' + (cur === o.v ? " is-on" : "") + '" data-action="set-status" data-status="' + o.v + '">' +
+          '<span class="st-ico">' + o.icon + "</span>" +
+          '<span class="st-label">' + o.v + "</span>" +
+          '<span class="st-hint">' + o.hint + "</span>" +
+        "</button>").join("") +
+    "</div>" +
+    '<div class="st-now"><span class="pulse"></span><span>지금 <b>' + cur + '</b> · ' + fmtTime(S.status.at) + "부터</span></div>" +
+    '<div class="veh-pick" style="margin-top:14px">' +
+      '<select id="myVehicle" aria-label="내 차량 선택">' +
+        '<option value="' + v.id + '">' + esc(v.plate) + " · " + esc(v.model) + " · " + esc(v.driver) + "</option>" +
+        other.map(x => '<option value="' + x.id + '">' + esc(x.plate) + " · " + esc(x.model) + " · " + esc(x.driver) + "</option>").join("") +
+      "</select>" +
+    "</div>" +
+    '<div class="veh-meta">' + esc(v.type) + " · " + esc(v.model) + " · 주행 " + Number(v.km).toLocaleString("ko-KR") +
+      "km · 정기점검 주기 " + v.cycleDays + "일</div>" +
+  "</div>";
+}
+
+/* --- 시간대별 콜 핫플 + 관외 복귀 추천 --- */
+function hotCardHtml(){
+  const slot = currentSlot();
+  const pos = currentPosition();
+  const baseKm = haversineKm(pos.lat, pos.lng, HOME.lat, HOME.lng);
+  const inZone = baseKm <= ZONE_RADIUS_KM;
+  const spots = (HOTSPOTS[slot.k] || []).map(s => {
+    const d = haversineKm(pos.lat, pos.lng, s.lat, s.lng);
+    return Object.assign({}, s, { dist: d, out: haversineKm(s.lat, s.lng, HOME.lat, HOME.lng) > ZONE_RADIUS_KM });
+  });
+  const returns = RETURN_POINTS.map(r => Object.assign({}, r, { dist: haversineKm(pos.lat, pos.lng, r.lat, r.lng) }))
+    .sort((a, b) => a.dist - b.dist)
+    .slice(0, inZone ? 1 : 2);
+
+  const slotChips = [{ k: "auto", label: "지금" }].concat(SLOTS.map(s => ({ k: s.k, label: s.label })));
+  const nowLabel = UI.hotSlot === "auto" ? "지금 " + fmtTime(now().toISOString()) + " · " + slot.label + " 시간대" : slot.label + " 시간대 (시연 전환)";
+
+  return '<div class="card k-hot">' +
+    '<div class="card-head"><h2>콜 몰리는 곳 · 복귀 추천</h2><span class="muted">위치·시간 기반</span></div>' +
+    '<div class="chips">' +
+      slotChips.map(c => '<button class="chip' + (UI.hotSlot === c.k ? " is-on" : "") + '" data-action="hot-slot" data-slot="' + c.k + '">' + c.label + "</button>").join("") +
+    "</div>" +
+    '<div class="hot-now">🕒 <b>' + esc(nowLabel) + '</b> <span>' + slot.range + '</span></div>' +
+    '<div class="hot-list">' +
+      spots.map((s, i) =>
+        '<div class="hot' + (i === 0 ? " top" : "") + '">' +
+          '<span class="h-rank">' + (i + 1) + '</span>' +
+          '<span class="h-body">' +
+            '<span class="h-name">' + esc(s.name) + '</span>' +
+            '<span class="h-why">' + esc(s.why) + '</span>' +
+            '<span class="h-meta">' +
+              '<span class="h-calls">📞 ' + esc(s.calls) + '</span>' +
+              '<span class="h-dist">여기서 ' + s.dist.toFixed(1) + 'km</span>' +
+              (s.out ? '<span class="h-area">관외</span>' : '') +
+            '</span>' +
+          '</span>' +
+          '<a class="btn btn-sm btn-ghost" style="min-height:32px;padding:0 9px;font-size:11.5px" href="https://map.naver.com/p/search/' + encodeURIComponent(s.map) + '" target="_blank" rel="noopener">지도</a>' +
+        '</div>').join("") +
+    "</div>" +
+    '<div class="divider"></div>' +
+    '<div class="hot-sub">🧭 관외 복귀 추천<span class="muted">빈차로 나오지 않기</span></div>' +
+    '<div class="area-row">' +
+      '<select id="myArea" aria-label="현재 지역 선택">' +
+        AREAS.map(a => '<option value="' + a.id + '"' + (UI.myArea === a.id ? " selected" : "") + '>' + esc(a.name) + "</option>").join("") +
+        (UI.myArea === "gps" ? '<option value="gps" selected>현재 위치 (GPS)</option>' : "") +
+      "</select>" +
+      '<button class="btn btn-ghost" data-action="gps-area">📍 GPS로 확인</button>' +
+    "</div>" +
+    '<div class="zone-state ' + (inZone ? "zone-in" : "zone-out") + '">' +
+      (inZone
+        ? '<span>🟢</span><div><b>관내</b>입니다 (차고지 ' + baseKm.toFixed(1) + 'km · 관내 기준 ' + ZONE_RADIUS_KM + 'km 이내)<br>' + esc(pos.name) + ' 기준 가장 가까운 복귀 거점: <b>' + esc(returns[0].name) + '</b> (' + returns[0].dist.toFixed(1) + 'km)</div>'
+        : '<span>🔴</span><div><b>관외</b>입니다 (차고지 ' + baseKm.toFixed(1) + 'km). 빈차로 돌아오지 말고 아래 거점에서 콜을 받으세요.<br>' + esc(pos.name) + ' 기준</div>') +
+    "</div>" +
+    '<div class="ret-list">' +
+      returns.map(r =>
+        '<div class="ret">' +
+          '<span class="r-body">' +
+            '<span class="r-name">' + esc(r.name) + '</span>' +
+            '<span class="r-why">' + esc(r.why) + ' · ' + esc(r.calls) + '</span>' +
+          '</span>' +
+          '<span class="r-km">' + r.dist.toFixed(1) + 'km<span>약 ' + etaMin(r.dist) + '분</span></span>' +
+        '</div>').join("") +
+    "</div>" +
+    '<p class="hint">위치·시간대 정보는 시연용 근사 데이터입니다. 실제 서비스에서는 GPS 위치와 회사 콜 통계로 계산합니다.</p>' +
+  "</div>";
+}
+
+/* --- 안전 운행 점수 --- */
+function scoreCardHtml(d){
+  const pct = Math.round(d.score / 5 * 100);
+  const readRequired = requiredPosts().filter(p => isRead(p.id)).length;
+  const f = (icon, name, value, note, delta, cls) =>
+    '<li class="factor"><span class="f-ico">' + icon + '</span><span class="f-body"><b>' + name + "</b> " + value +
+      (note ? '<span class="f-note">' + note + "</span>" : "") +
+      '</span><span class="delta ' + cls + '">' + delta + "</span></li>";
+
+  const penHtml = d.pen.length
+    ? '<div class="pen-list">' + d.pen.map(p =>
+        '<div class="pen-item">📄 ' + esc(p.type) + " · " + fmtDate(p.at) + " · " + esc(p.place || "회사 등록") +
+        '<span class="pen-t">-' + won(p.amount).replace("원", "") + "원</span></div>").join("") + "</div>"
+    : "";
+
+  const guide = guideItems(d);
+  const toFull = Math.round((5 - d.score) * 10) / 10;
+
+  return '<div class="card k-score">' +
+    '<div class="card-head"><h2>내 안전 운행 점수</h2><span class="muted">최근 30일 · 5.0 만점</span></div>' +
+    '<div class="score-top">' +
+      '<div class="score-num">' + d.score.toFixed(1) + "<span>/ 5.0</span></div>" +
+      '<div class="score-bars"><div class="score-bar"><i style="width:' + pct + '%"></i></div>' +
+        '<div class="score-cap"><span>회사 평균 4.62</span><span>' + (d.score >= 4.8 ? "상위 15%" : d.score >= 4.6 ? "상위 40%" : "평균 이하") + "</span></div>" +
+      "</div>" +
+    "</div>" +
+    '<ul class="factors">' +
+      f("①", "100km/h 이상 과속", d.overs.length + "회", d.overs.length ? "최근 30일 감지 · 30일 지나면 자동 해제" : "최근 30일 감지 없음", d.dedOs ? deltaText(d.dedOs, "minus") : "0", d.dedOs ? "minus" : "zero") +
+      f("②", "범칙금·신호위반", d.pen.length + "건", d.pen.length ? "회사 등록 내역 연동" : "최근 90일 등록 내역 없음", d.dedPen ? deltaText(d.dedPen, "minus") : "0", d.dedPen ? "minus" : "zero") +
+      f("③", "안전교육 이수", readRequired + "/" + d.req.length + "건", "게시판에서 확인하면 즉시 반영", d.dedEdu ? deltaText(d.dedEdu, "minus") : "0", d.dedEdu ? "minus" : "zero") +
+      f("④", "무과속 연속", d.streak >= 999 ? "-" : d.streak + "일", d.streak >= 999 ? "감지 이력 없음" : "7일 +0.1 · 30일 +0.1", d.bonus ? deltaText(d.bonus, "plus") : "0", d.bonus ? "plus" : "zero") +
+    "</ul>" +
+    penHtml +
+    '<div class="guide">' +
+      "<h3>🎯 5.0 만점 올리는 법</h3>" +
+      '<div class="g-target">지금 ' + d.score.toFixed(1) + "점 · 만점까지 " + toFull.toFixed(1) + "점 남았습니다</div>" +
+      '<div class="g-items">' +
+        (guide.length ? guide.map(g =>
+          '<div class="g-item"><span class="g-ico">' + g.icon + '</span><span class="g-txt">' + g.html + "</span>" +
+          (g.action ? '<button class="btn btn-sm" data-action="' + g.action + '" data-id="' + g.postId + '">' + g.btn + "</button>" : '<span class="g-gain">' + g.gain + "</span>") +
+          "</div>").join("")
+          : '<div class="g-item"><span class="g-ico">🏆</span><span class="g-txt"><b>만점입니다.</b><span>이 상태를 유지하면 다음 달 인센티브 대상입니다.</span></span><span class="g-gain">5.0</span></div>') +
+      "</div>" +
+    "</div>" +
+    '<div class="score-actions">' +
+      '<button class="btn btn-ghost" data-action="sim-overspeed">시연: 과속 감지(112km/h)</button>' +
+      '<button class="btn btn-ghost" data-action="gps-speed">GPS 속도 확인</button>' +
+    "</div>" +
+  "</div>";
+}
+
+/* --- 오늘 실매출 --- */
+function fareCardHtml(){
+  const list = todaysFares().slice().sort((a, b) => new Date(b.at) - new Date(a.at));
+  const total = todaysTotal();
+  const quicks = [15000, 25000, 38000, 50000];
+  return '<div class="card k-fare">' +
+    '<div class="card-head"><h2>오늘 실매출</h2><span class="badge b-lock">🔒 폰에만 저장 · 서버 전송 없음</span></div>' +
+    '<div class="fare-total">' +
+      '<span class="lbl">오늘 합계</span>' +
+      '<span class="cnt">' + list.length + "건</span>" +
+      '<span class="amt">' + won(total) + "</span>" +
+    "</div>" +
+    '<div class="quicks">' +
+      quicks.map(a => '<button class="quick" data-action="fare-add" data-amount="' + a + '">+' + (a / 10000) + "만</button>").join("") +
+    "</div>" +
+    '<div class="fare-form">' +
+      '<input id="fareAmount" type="number" inputmode="numeric" min="0" step="1000" placeholder="금액 직접 입력 (원)" aria-label="실매출 금액">' +
+      '<button class="btn btn-primary" data-action="fare-add">추가</button>' +
+    "</div>" +
+    '<ul class="fare-list">' +
+      (list.length
+        ? list.map(x => '<li class="fare-row"><span class="f-time">' + fmtTime(x.at) + '</span><span class="f-amt">' + won(x.amount) + "</span>" +
+            '<button class="f-del" data-action="fare-del" data-id="' + x.id + '" aria-label="삭제">삭제</button></li>').join("")
+        : '<li class="empty">아직 입력한 매출이 없습니다. 손님이 내리면 금액만 눌러 주세요.</li>') +
+    "</ul>" +
+    '<p class="hint">매출·운행 기록은 이 휴대폰의 저장소(localStorage)에만 남고 <b>회사·노조 서버로 전송되지 않습니다.</b> 앱을 지우거나 브라우저 데이터를 삭제하면 함께 사라집니다.</p>' +
+  "</div>";
+}
+
+/* --- 게시판 (기사) --- */
+function boardCardHtml(){
+  const posts = allPosts();
+  const unreadCount = posts.filter(p => !isRead(p.id)).length;
+  const filtered = posts.filter(p => {
+    if (p.pinned) return true;
+    if (UI.boardCat !== "all" && p.cat !== UI.boardCat) return false;
+    if (UI.unreadOnly && isRead(p.id)) return false;
+    return true;
+  });
+  const catChips = [{ k: "all", label: "전체" }].concat(Object.keys(CATS).map(k => ({ k, label: CATS[k].label })));
+  return '<div class="card k-board">' +
+    '<div class="card-head"><h2>회사·노조 게시판</h2><span class="muted">안 읽은 글 <b>' + unreadCount + "</b></span></div>" +
+    '<div class="chips">' +
+      catChips.map(c => '<button class="chip' + (UI.boardCat === c.k ? " is-on" : "") + '" data-action="board-cat" data-cat="' + c.k + '">' + c.label +
+        (c.k !== "all" ? '<span class="n">' + posts.filter(p => p.cat === c.k).length + "</span>" : "") + "</button>").join("") +
+    "</div>" +
+    '<label class="switch"><input type="checkbox" id="unreadOnly"' + (UI.unreadOnly ? " checked" : "") + '> 안 읽은 글만 보기</label>' +
+    '<div class="post-list">' +
+      (filtered.length ? filtered.map(p =>
+        '<button class="post' + (p.pinned ? " is-pinned" : "") + '" data-action="open-post" data-id="' + p.id + '">' +
+          '<span class="p-top">' +
+            (p.pinned ? '<span class="badge b-due">📌 고정</span>' : "") +
+            '<span class="badge ' + CATS[p.cat].cls + '">' + CATS[p.cat].label + "</span>" +
+            (p.required ? '<span class="badge b-edu">필수교육</span>' : "") +
+            (!isRead(p.id) ? '<span class="p-new">NEW</span>' : '<span class="p-read">확인함</span>') +
+          "</span>" +
+          '<span class="p-title">' + esc(p.title) + "</span>" +
+          '<span class="p-meta">' + esc(p.author) + " · " + fmtDate(p.date) + " · 읽음 " + readRate(p) + "/50명</span>" +
+        "</button>").join("")
+        : '<div class="empty">조건에 맞는 글이 없습니다.</div>') +
+    "</div>" +
+  "</div>";
+}
+
+/* --- 회사 거점 --- */
+function placesCardHtml(){
+  let list = PLACES.slice();
+  if (UI.placeCat !== "all") list = list.filter(p => p.cat === UI.placeCat);
+  if (UI.placeQuick === "1km") list = list.filter(p => p.dist <= 1);
+  if (UI.placeQuick === "open") list = list.filter(isOpenNow);
+  if (UI.placeQuick === "fast") list = list.filter(p => p.cat === "charge" && p.tags.some(t => t.indexOf("급속") >= 0));
+  list.sort((a, b) => a.dist - b.dist);
+
+  const catChips = Object.keys(PLACE_CATS).map(k => ({ k, label: PLACE_CATS[k].label }));
+  const quicks = [{ k: "all", label: "전체" }, { k: "1km", label: "1km 이내" }, { k: "open", label: "지금 운영" }, { k: "fast", label: "급속충전" }];
+
+  return '<div class="card k-places">' +
+    '<div class="card-head"><h2>회사 거점 안내</h2><span class="muted">' + list.length + "곳</span></div>" +
+    '<div class="chips">' +
+      catChips.map(c => '<button class="chip' + (UI.placeCat === c.k ? " is-on" : "") + '" data-action="place-cat" data-cat="' + c.k + '">' + c.label + "</button>").join("") +
+    "</div>" +
+    '<div class="chips">' +
+      quicks.map(q => '<button class="chip' + (UI.placeQuick === q.k ? " is-on" : "") + '" data-action="place-quick" data-quick="' + q.k + '">' + q.label + "</button>").join("") +
+    "</div>" +
+    '<div class="place-list">' +
+      (list.length ? list.map(p => {
+        const open = isOpenNow(p);
+        return '<div class="place">' +
+          '<div class="pl-top">' +
+            '<span class="pl-ico">' + (PLACE_CATS[p.cat].icon || "📍") + "</span>" +
+            '<span class="pl-name">' + esc(p.name) + "</span>" +
+            '<span class="pl-dist">' + (p.dist === 0 ? "차고지" : p.dist.toFixed(1) + "km") + "</span>" +
+          "</div>" +
+          '<div class="pl-meta">' + esc(p.addr) + "<br>" + esc(p.hours) + "</div>" +
+          '<div class="pl-tags">' +
+            '<span class="tag ' + (open ? "on" : "off") + '">' + (open ? "영업 중" : "영업 종료") + "</span>" +
+            p.tags.map(t => '<span class="tag">' + esc(t) + "</span>").join("") +
+          "</div>" +
+          '<div class="pl-acts">' +
+            (p.tel ? '<a href="tel:' + p.tel.replace(/[^0-9]/g, "") + '">📞 ' + esc(p.tel) + "</a>" : "") +
+            '<a href="https://map.naver.com/p/search/' + encodeURIComponent(p.map) + '" target="_blank" rel="noopener">🗺️ 길찾기</a>' +
+          "</div>" +
+        "</div>";
+      }).join("") : '<div class="empty">조건에 맞는 거점이 없습니다.</div>') +
+    "</div>" +
+  "</div>";
+}
+
+/* --- 단속/주의 구간 --- */
+function zonesCardHtml(){
+  return '<div class="card k-zones">' +
+    '<div class="card-head"><h2>단속·주의 구간</h2><span class="muted">출발 전 확인</span></div>' +
+    '<div class="zone-list">' +
+      ZONES.map(z => {
+        const cls = z.risk === "높음" ? "risk-high" : z.risk === "보통" ? "risk-mid" : "risk-low";
+        return '<div class="zone">' +
+          '<div class="z-top"><span class="z-name">' + esc(z.name) + '</span><span class="risk ' + cls + '">' + esc(z.risk) + "</span></div>" +
+          '<div class="z-desc"><b>' + esc(z.type) + "</b> · " + esc(z.desc) + "</div>" +
+          '<div class="z-time">⏱ ' + esc(z.time) + "</div>" +
+        "</div>";
+      }).join("") +
+    "</div>" +
+  "</div>";
+}
+
+/* --- 시안 범위 --- */
+function scopeCardHtml(){
+  return '<div class="card scope-card k-scope">' +
+    '<div class="card-head"><h2>이 앱에 넣지 않은 것</h2></div>' +
+    '<ul>' +
+      "<li><span>🚫</span><span><b>배차·콜 수락</b> — 카카오T가 담당합니다. 앱을 두 개 오가지 않도록 기사 기능만 경량화했습니다.</span></li>" +
+      "<li><span>🚫</span><span><b>주행 중 화면 경고(DriveGuard)</b> — 빨간 경고 화면이 콜 수락을 방해해 제외했습니다.</span></li>" +
+      "<li><span>🔒</span><span><b>매출·운행 데이터 서버 전송 없음</b> — 개인 기록은 기사님 폰에만 저장합니다.</span></li>" +
+    "</ul>" +
+  "</div>";
+}
+
+/* ---------------- driver modals ---------------- */
+function openRequestModal(){
+  const v = myVehicle();
+  const syms = ["브레이크", "타이어", "경고등", "충전 불량", "냉·난방", "엔진 오일", "소음·진동", "기타"];
+  openModal(
+    "<h3>정비 요청</h3>" +
+    '<div class="m-meta"><span class="badge b-lock">' + esc(v.plate) + "</span><span>" + esc(v.model) + " · " + esc(v.driver) + "</span></div>" +
+    '<div class="m-body">' +
+      "<p>증상을 골라 주세요. 여러 개를 고를 수 있습니다.</p>" +
+      '<div class="sym-grid">' + syms.map(s => '<button class="sym" data-action="sym" data-sym="' + s + '">' + s + "</button>").join("") + "</div>" +
+      '<div class="field" style="margin-top:12px"><label for="reqMemo">메모 (선택)</label>' +
+        '<textarea id="reqMemo" placeholder="예: 제동할 때 앞쪽에서 소리가 납니다. 오후 3시 이후 입고 가능합니다."></textarea></div>' +
+    "</div>" +
+    '<div class="m-foot">' +
+      '<button class="btn btn-ghost" data-action="close-modal">취소</button>' +
+      '<button class="btn btn-yellow" data-action="submit-request">정비 요청 접수</button>' +
+    "</div>"
+  );
+  window.__reqSyms = [];
+}
+
+function openPostModal(id){
+  const p = postById(id);
+  if (!p) return;
+  const read = isRead(p.id);
+  openModal(
+    "<h3>" + esc(p.title) + "</h3>" +
+    '<div class="m-meta">' +
+      '<span class="badge ' + CATS[p.cat].cls + '">' + CATS[p.cat].label + "</span>" +
+      (p.required ? '<span class="badge b-edu">필수 직무교육</span>' : "") +
+      (p.pinned ? '<span class="badge b-due">📌 고정</span>' : "") +
+      "<span>" + esc(p.author) + " · " + fmtDate(p.date) + "</span>" +
+    "</div>" +
+    '<div class="m-body">' + p.body.map(t => "<p>" + esc(t) + "</p>").join("") + "</div>" +
+    (p.required ? '<div class="edu-note">🎓 필수 직무교육입니다. 확인하면 이수 증빙이 저장되고 안전 운행 점수에 즉시 반영됩니다.</div>' : "") +
+    '<div class="m-foot">' +
+      (read
+        ? '<div class="read-done">✅ ' + fmtMD(p.date) + " 확인 완료" + (p.required ? " · 교육 이수 증빙 저장됨" : "") + "</div>"
+        : '<button class="btn btn-primary" data-action="confirm-read" data-id="' + p.id + '">내용을 확인했습니다</button>') +
+      '<button class="btn btn-ghost" data-action="close-modal">닫기</button>' +
+    "</div>"
+  );
+}
+
+/* =========================================================
+   ADMIN VIEW
+   ========================================================= */
+function renderAdmin(){
+  const body = $("#adminBody");
+  if (!body) return;
+  const tabs = [
+    { k: "maint",  label: "정비반" },
+    { k: "board",  label: "회사·노조 공지" },
+    { k: "safety", label: "안전·노무" }
+  ];
+  body.innerHTML =
+    '<div class="adm-tabbar" role="tablist">' +
+      tabs.map(t => '<button class="adm-tab' + (UI.admTab === t.k ? " is-on" : "") + '" data-action="adm-tab" data-tab="' + t.k + '">' + t.label + "</button>").join("") +
+    "</div>" +
+    (UI.admTab === "maint" ? maintHtml() : UI.admTab === "board" ? boardAdminHtml() : safetyAdminHtml());
+  if (UI.admTab === "maint") renderMaintList();
+}
+
+/* --- 관리자: 정비 --- */
+function maintHtml(){
+  const all = allVehicles();
+  const cnt = { total: all.length, requested: 0, overdue: 0, due: 0, normal: 0 };
+  all.forEach(v => { cnt[vState(v).code]++; });
+  const filters = [
+    { k: "all", label: "전체", n: cnt.total },
+    { k: "requested", label: "정비 요청", n: cnt.requested },
+    { k: "overdue", label: "미입고(점검초과)", n: cnt.overdue },
+    { k: "due", label: "점검 임박", n: cnt.due },
+    { k: "normal", label: "정상", n: cnt.normal }
+  ];
+  return '<div class="adm-sub">정비반 · 회사 50대 차량 현황과 기사님 요청을 한 화면에서 처리합니다.</div>' +
+    '<div class="tiles">' +
+      '<div class="tile"><div class="t-lbl">전체 차량</div><div class="t-val">' + cnt.total + "</div></div>" +
+      '<div class="tile warn"><div class="t-lbl">정비 요청</div><div class="t-val">' + cnt.requested + "</div></div>" +
+      '<div class="tile danger"><div class="t-lbl">미입고(점검초과)</div><div class="t-val">' + cnt.overdue + "</div></div>" +
+      '<div class="tile"><div class="t-lbl">점검 임박(D-14)</div><div class="t-val">' + cnt.due + "</div></div>" +
+      '<div class="tile ok"><div class="t-lbl">정상</div><div class="t-val">' + cnt.normal + "</div></div>" +
+    "</div>" +
+    '<div class="toolbar">' +
+      filters.map(f => '<button class="chip' + (UI.maintFilter === f.k ? " is-on" : "") + '" data-action="maint-filter" data-filter="' + f.k + '">' + f.label + '<span class="n">' + f.n + "</span></button>").join("") +
+    "</div>" +
+    '<div class="toolbar"><input type="search" id="maintSearch" placeholder="차량번호·기사명 검색 (예: 4021, 김현수)" value="' + esc(UI.maintQuery) + '"></div>' +
+    '<div id="maintList"></div>';
+}
+
+function filteredVehicles(){
+  const q = (UI.maintQuery || "").trim();
+  return allVehicles().filter(v => {
+    const st = vState(v);
+    if (UI.maintFilter !== "all" && st.code !== UI.maintFilter) return false;
+    if (q && (v.plate + " " + v.model + " " + v.driver).toLowerCase().indexOf(q.toLowerCase()) < 0) return false;
+    return true;
+  }).sort((a, b) => {
+    const order = { requested: 0, overdue: 1, due: 2, normal: 3 };
+    const d = order[vState(a).code] - order[vState(b).code];
+    return d !== 0 ? d : (vState(b).days - vState(a).days);
+  });
+}
+
+function renderMaintList(){
+  const host = $("#maintList");
+  if (!host) return;
+  const list = filteredVehicles();
+  const empty = '<div class="empty" style="padding:18px 4px">조건에 맞는 차량이 없습니다.</div>';
+  const rows = list.map(v => {
+    const st = vState(v);
+    const req = st.req;
+    const acts = '<button class="btn btn-sm ' + (st.code === "normal" ? "btn-ghost" : "btn-primary") + '" data-action="complete-service" data-id="' + v.id + '">' +
+      (st.code === "requested" ? "정비 완료" : st.code === "normal" ? "정비 완료 처리" : "입고·정비 완료") + "</button>";
+    return { v, st, req, acts };
+  });
+
+  const table =
+    '<div class="tablewrap"><table class="vt"><thead><tr>' +
+      "<th>차량번호</th><th>기사</th><th>차종</th><th>마지막 정비</th><th>주기</th><th>상태</th><th>요청 증상</th><th></th>" +
+    "</tr></thead><tbody>" +
+    (rows.length ? rows.map(r =>
+      "<tr>" +
+        '<td class="plate">' + esc(r.v.plate) + "</td>" +
+        "<td>" + esc(r.v.driver) + "</td>" +
+        "<td>" + esc(r.v.type) + '<div class="muted-sm">' + esc(r.v.model) + "</div></td>" +
+        "<td>" + fmtDate(r.st.lastIso) + '<div class="muted-sm">' + (r.st.days === 0 ? "오늘" : r.st.days + "일 전") + "</div></td>" +
+        "<td>" + r.v.cycleDays + "일</td>" +
+        '<td><span class="badge ' + r.st.cls + '">' + esc(r.st.label) + "</span></td>" +
+        "<td>" + (r.req ? '<span class="muted-sm">' + esc((r.req.symptoms || []).join(", ")) + "</span>" : '<span class="muted-sm">-</span>') + "</td>" +
+        '<td style="text-align:right">' + r.acts + "</td>" +
+      "</tr>").join("") : "") +
+    "</tbody></table></div>" +
+    (rows.length ? "" : empty);
+
+  const cards = '<div class="vt-cards">' +
+    (rows.length ? rows.map(r =>
+      '<div class="vcard">' +
+        '<div class="vc-top"><span class="plate">' + esc(r.v.plate) + '</span><span class="badge ' + r.st.cls + '">' + esc(r.st.label) + "</span></div>" +
+        '<div class="vc-meta">' + esc(r.v.driver) + " · " + esc(r.v.type) + " " + esc(r.v.model) +
+          "<br>마지막 정비 " + fmtDate(r.st.lastIso) + " · 주기 " + r.v.cycleDays + "일</div>" +
+        (r.req ? '<div class="req-note">요청: ' + esc((r.req.symptoms || []).join(", ")) + (r.req.memo ? " · " + esc(r.req.memo) : "") + "</div>" : "") +
+        '<div class="vc-acts">' + r.acts + "</div>" +
+      "</div>").join("") : empty) +
+    "</div>";
+
+  host.innerHTML = table + cards;
+}
+
+/* --- 관리자: 공지/교육 --- */
+function boardAdminHtml(){
+  const posts = allPosts();
+  const totalRead = posts.reduce((a, p) => a + readRate(p), 0);
+  const avg = posts.length ? Math.round(totalRead / posts.length / 50 * 100) : 0;
+  const required = requiredPosts();
+  const eduRate = required.length
+    ? Math.round(required.reduce((a, p) => a + readRate(p), 0) / required.length / 50 * 100)
+    : 0;
+
+  return '<div class="adm-sub">회사·노조 공지와 필수교육 이수 현황입니다. 글별 읽음률과 미확인 기사를 확인할 수 있습니다.</div>' +
+    '<div class="tiles">' +
+      '<div class="tile"><div class="t-lbl">게시글</div><div class="t-val">' + posts.length + "</div></div>" +
+      '<div class="tile ok"><div class="t-lbl">평균 읽음률</div><div class="t-val">' + avg + "%</div></div>" +
+      '<div class="tile warn"><div class="t-lbl">필수교육 이수율</div><div class="t-val">' + eduRate + "%</div></div>" +
+      '<div class="tile"><div class="t-lbl">필수교육 글</div><div class="t-val">' + required.length + "</div></div>" +
+      '<div class="tile"><div class="t-lbl">미확인 인원</div><div class="t-val">' + (posts.length ? (50 - Math.round(totalRead / posts.length)) : 0) + "명</div></div>" +
+    "</div>" +
+    '<div class="card" style="margin-bottom:14px">' +
+      '<div class="card-head"><h2>새 글 올리기</h2><span class="muted">기사님 화면에 바로 표시</span></div>' +
+      '<div class="form-grid two">' +
+        '<div class="field"><label for="npTitle">제목</label><input id="npTitle" placeholder="예: 1월 정기점검 일정 안내"></div>' +
+        '<div class="field"><label for="npCat">분류</label><select id="npCat">' +
+          Object.keys(CATS).map(k => '<option value="' + k + '">' + CATS[k].label + "</option>").join("") + "</select></div>" +
+      "</div>" +
+      '<div class="field" style="margin-top:9px"><label for="npBody">내용</label><textarea id="npBody" placeholder="기사님께 전달할 내용을 적어 주세요."></textarea></div>' +
+      '<div style="display:flex;gap:12px;align-items:center;margin-top:10px;flex-wrap:wrap">' +
+        '<label class="switch"><input type="checkbox" id="npRequired"> 필수 직무교육으로 지정 (확인 시 안전점수 반영)</label>' +
+        '<label class="switch"><input type="checkbox" id="npPinned"> 상단 고정</label>' +
+        '<button class="btn btn-primary" style="margin-left:auto" data-action="new-post">게시하기</button>' +
+      "</div>" +
+    "</div>" +
+    '<div>' +
+      posts.map(p => {
+        const rate = readRate(p);
+        const pct = Math.round(rate / 50 * 100);
+        const unread = unreadNames(p);
+        const open = !!UI.openUnread[p.id];
+        return '<div class="rate-row">' +
+          '<div class="rate-top">' +
+            (p.pinned ? '<span class="badge b-due">📌</span>' : "") +
+            '<span class="badge ' + CATS[p.cat].cls + '">' + CATS[p.cat].label + "</span>" +
+            (p.required ? '<span class="badge b-edu">필수교육</span>' : "") +
+            '<span class="rate-title">' + esc(p.title) + "</span>" +
+            '<span class="rate-num">' + rate + "/50명</span>" +
+          "</div>" +
+          '<div class="rate-bar"><i style="width:' + pct + '%"></i></div>' +
+          '<div class="rate-meta"><span>' + esc(p.author) + " · " + fmtDate(p.date) + "</span><span>읽음률 " + pct + "%</span></div>" +
+          '<div class="rate-meta" style="margin-top:8px">' +
+            '<button class="chip" data-action="toggle-unread" data-id="' + p.id + '">미확인 ' + unread.length + "명 " + (open ? "접기" : "보기") + "</button>" +
+            '<button class="chip" data-action="open-post" data-id="' + p.id + '">글 내용 보기</button>' +
+          "</div>" +
+          (open ? '<div class="unread-list">' + unread.map(n => '<span class="uname">' + esc(n) + "</span>").join("") + "</div>" : "") +
+        "</div>";
+      }).join("") +
+    "</div>";
+}
+
+/* --- 관리자: 안전·노무 --- */
+function safetyAdminHtml(){
+  const d = scoreDetail();
+  const now30 = S.overspeed.filter(e => daysFromToday(e.at) <= 30);
+  const allPen = S.penalties.slice().sort((a, b) => new Date(b.at) - new Date(a.at));
+  const topDrivers = [
+    { name: "정만수", score: 5.0 }, { name: "윤태호", score: 4.9 }, { name: "김현수", score: 4.8 },
+    { name: "임재석", score: 4.7 }, { name: "송길호", score: 4.6 }
+  ];
+  return '<div class="adm-sub">안전 운행 점수, 과속 감지, 회사 등록 범칙금을 관리합니다. 등록하면 해당 기사님 화면 점수에 즉시 반영됩니다.</div>' +
+    '<div class="tiles">' +
+      '<div class="tile"><div class="t-lbl">회사 평균</div><div class="t-val">4.62</div></div>' +
+      '<div class="tile ' + (d.score >= 4.8 ? "ok" : "warn") + '"><div class="t-lbl">' + esc(d.v.driver) + " (" + esc(d.v.plate) + ')</div><div class="t-val">' + d.score.toFixed(1) + "</div></div>" +
+      '<div class="tile warn"><div class="t-lbl">30일 과속 감지</div><div class="t-val">' + now30.length + "건</div></div>" +
+      '<div class="tile danger"><div class="t-lbl">등록 범칙금</div><div class="t-val">' + allPen.length + "건</div></div>" +
+      '<div class="tile"><div class="t-lbl">필수교육 미이수</div><div class="t-val">' + d.unread.length + "건</div></div>" +
+    "</div>" +
+    '<div class="card" style="margin-bottom:14px">' +
+      '<div class="card-head"><h2>범칙금·신호위반 등록</h2><span class="muted">기사님 화면에 알림</span></div>' +
+      '<div class="form-grid two">' +
+        '<div class="field"><label for="penVehicle">차량</label><select id="penVehicle">' +
+          allVehicles().map(v => '<option value="' + v.id + '"' + (v.id === d.v.id ? " selected" : "") + ">" + esc(v.plate) + " · " + esc(v.driver) + "</option>").join("") +
+        "</select></div>" +
+        '<div class="field"><label for="penType">유형</label><select id="penType">' +
+          ["신호위반", "과속", "불법주정차", "버스전용차로", "승차거부", "기타"].map(t => "<option>" + t + "</option>").join("") +
+        "</select></div>" +
+        '<div class="field"><label for="penAmount">금액(원)</label><input id="penAmount" type="number" min="0" step="1000" value="60000"></div>' +
+        '<div class="field"><label for="penPlace">위치</label><input id="penPlace" placeholder="예: 마포대로 공덕역 앞"></div>' +
+      "</div>" +
+      '<div style="display:flex;margin-top:10px"><button class="btn btn-primary" style="margin-left:auto" data-action="add-penalty">등록하고 알림 보내기</button></div>' +
+    "</div>" +
+    '<div class="card" style="margin-bottom:14px">' +
+      '<div class="card-head"><h2>등록된 범칙금</h2><span class="muted">' + allPen.length + "건</span></div>" +
+      (allPen.length
+        ? '<div class="post-list">' + allPen.map(p => {
+            const v = VEHICLES.find(x => x.id === p.vehicleId) || {};
+            return '<div class="pen-item">📄 <b>' + esc(v.plate || "-") + "</b> " + esc(v.driver || "") + " · " + esc(p.type) + " · " + fmtDate(p.at) +
+              (p.place ? " · " + esc(p.place) : "") +
+              '<span class="pen-t">' + won(p.amount) + "</span>" +
+              '<button class="btn btn-sm btn-ghost" data-action="remove-penalty" data-id="' + p.id + '">해제</button></div>';
+          }).join("") + "</div>"
+        : '<div class="empty">등록된 범칙금이 없습니다.</div>') +
+    "</div>" +
+    '<div class="card">' +
+      '<div class="card-head"><h2>과속 감지 이력 · 안전점수 상위 기사</h2></div>' +
+      '<div class="form-grid two">' +
+        "<div>" +
+          '<div class="sub" style="margin-bottom:6px"><b>' + esc(d.v.driver) + "</b> 기사님 차량 과속 감지(최근 30일)</div>" +
+          (now30.length
+            ? '<div class="post-list">' + now30.map(e => '<div class="pen-item">🚦 ' + Math.round(e.speed) + "km/h · " + fmtDate(e.at) + " " + fmtTime(e.at) + " · " + esc(e.src || "GPS") + '<span class="pen-t">-0.1</span></div>').join("") + "</div>"
+            : '<div class="empty">감지 이력이 없습니다.</div>') +
+        "</div>" +
+        "<div>" +
+          '<div class="sub" style="margin-bottom:6px"><b>이번 달</b> 안전점수 상위 기사</div>' +
+          '<div class="post-list">' + topDrivers.map((t, i) => '<div class="pen-item">' + (i + 1) + "위 · " + t.name + '<span class="pen-t" style="color:#0f9d58">' + t.score.toFixed(1) + "</span></div>").join("") + "</div>" +
+        "</div>" +
+      "</div>" +
+    "</div>";
+}
+
+/* =========================================================
+   EVENTS
+   ========================================================= */
+document.addEventListener("click", e => {
+  const el = e.target.closest("[data-action]");
+  if (!el) return;
+  const a = el.getAttribute("data-action");
+  if (!a) return;
+
+  if (a === "close-modal"){
+    if (el.classList.contains("modal-backdrop") && e.target.closest(".modal")) return;
+    closeModal();
+    return;
+  }
+
+  switch (a){
+    /* view switch */
+    case "view": {
+      UI.view = el.getAttribute("data-view");
+      $$(".vs-btn").forEach(b => {
+        const on = b.getAttribute("data-view") === UI.view;
+        b.classList.toggle("is-on", on);
+        b.setAttribute("aria-selected", on ? "true" : "false");
+      });
+      $("#driverView").classList.toggle("is-on", UI.view === "driver");
+      $("#adminView").classList.toggle("is-on", UI.view === "admin");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      break;
+    }
+    case "goto-admin": {
+      UI.view = "admin";
+      UI.admTab = "maint";
+      $$(".vs-btn").forEach(b => {
+        const on = b.getAttribute("data-view") === "admin";
+        b.classList.toggle("is-on", on);
+        b.setAttribute("aria-selected", on ? "true" : "false");
+      });
+      $("#driverView").classList.remove("is-on");
+      $("#adminView").classList.add("is-on");
+      renderAdmin();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      break;
+    }
+    case "adm-tab": {
+      UI.admTab = el.getAttribute("data-tab");
+      renderAdmin();
+      break;
+    }
+
+    /* driver: status */
+    case "set-status": {
+      const v = el.getAttribute("data-status");
+      if (S.status.value === v) return;
+      S.status = { value: v, at: now().toISOString() };
+      commit();
+      toast("운행 상태를 '" + v + "' 상태로 바꿨습니다.");
+      break;
+    }
+
+    /* driver: fare */
+    case "fare-add": {
+      const attr = el.getAttribute("data-amount");
+      const input = $("#fareAmount");
+      const amount = attr ? Number(attr) : Number((input && input.value || "").replace(/[^0-9]/g, ""));
+      if (!amount || amount <= 0){ toast("금액을 입력해 주세요."); if (input) input.focus(); return; }
+      const key = isoKey(TODAY);
+      if (!S.fares[key]) S.fares[key] = [];
+      S.fares[key].push({ id: uid("f"), amount, at: now().toISOString() });
+      commit();
+      toast(won(amount) + " 추가 · 오늘 합계 " + won(todaysTotal()));
+      break;
+    }
+    case "fare-del": {
+      const id = el.getAttribute("data-id");
+      const key = isoKey(TODAY);
+      S.fares[key] = (S.fares[key] || []).filter(f => f.id !== id);
+      commit();
+      break;
+    }
+
+    /* driver: board */
+    case "board-cat": {
+      UI.boardCat = el.getAttribute("data-cat");
+      renderDriver();
+      break;
+    }
+    case "open-post": openPostModal(el.getAttribute("data-id")); break;
+    case "confirm-read": {
+      const id = el.getAttribute("data-id");
+      const p = postById(id);
+      if (!p) return;
+      if (!isRead(id)) S.reads.push(id);
+      commit();
+      openPostModal(id);
+      if (p.required){
+        const d = scoreDetail();
+        toast("교육 이수 증빙을 저장했습니다 · 안전점수 " + d.score.toFixed(1) + "점");
+      } else {
+        toast("확인 처리했습니다.");
+      }
+      break;
+    }
+
+    /* driver: maintenance request */
+    case "open-request": openRequestModal(); break;
+    case "sym": {
+      el.classList.toggle("is-on");
+      break;
+    }
+    case "submit-request": {
+      const picked = $$(".sym.is-on").map(b => b.getAttribute("data-sym"));
+      if (!picked.length){ toast("증상을 하나 이상 골라 주세요."); return; }
+      const memoEl = $("#reqMemo");
+      const memo = memoEl ? memoEl.value.trim() : "";
+      const v = myVehicle();
+      S.requests[v.id] = { symptoms: picked, memo, at: now().toISOString(), by: v.driver };
+      commit();
+      closeModal();
+      toast(v.plate + " 정비 요청을 접수했습니다 · 정비반 확인 대기");
+      break;
+    }
+    case "cancel-request": {
+      const v = myVehicle();
+      delete S.requests[v.id];
+      commit();
+      toast("정비 요청을 취소했습니다.");
+      break;
+    }
+
+    /* driver: hot spots / return */
+    case "hot-slot": UI.hotSlot = el.getAttribute("data-slot"); renderDriver(); break;
+    case "gps-area": checkGpsArea(); break;
+
+    /* driver: places */
+    case "place-cat": UI.placeCat = el.getAttribute("data-cat"); renderDriver(); break;
+    case "place-quick": UI.placeQuick = el.getAttribute("data-quick"); renderDriver(); break;
+
+    /* driver: score */
+    case "sim-overspeed": addOverspeed(112, "시연"); break;
+    case "gps-speed": checkGpsSpeed(); break;
+
+    /* admin: maint */
+    case "maint-filter": UI.maintFilter = el.getAttribute("data-filter"); renderAdmin(); break;
+    case "complete-service": {
+      const id = el.getAttribute("data-id");
+      const v = VEHICLES.find(x => x.id === id);
+      if (!v) return;
+      const had = !!S.requests[id];
+      delete S.requests[id];
+      S.svc[id] = now().toISOString();
+      commit();
+      toast(v.plate + " 정비 완료 처리" + (had ? " · 요청 종료" : "") + " — 기사님 화면에 반영됨");
+      break;
+    }
+
+    /* admin: board */
+    case "toggle-unread": {
+      const id = el.getAttribute("data-id");
+      UI.openUnread[id] = !UI.openUnread[id];
+      renderAdmin();
+      break;
+    }
+    case "new-post": addNewPost(); break;
+
+    /* admin: safety */
+    case "add-penalty": addPenalty(); break;
+    case "remove-penalty": {
+      const id = el.getAttribute("data-id");
+      S.penalties = S.penalties.filter(p => p.id !== id);
+      commit();
+      toast("범칙금 등록을 해제했습니다.");
+      break;
+    }
+  }
+});
+
+document.addEventListener("input", e => {
+  if (e.target.id === "maintSearch"){
+    UI.maintQuery = e.target.value;
+    renderMaintList();
+  }
+});
+
+document.addEventListener("change", e => {
+  if (e.target.id === "myVehicle"){
+    S.myVehicleId = e.target.value;
+    commit();
+  }
+  if (e.target.id === "unreadOnly"){
+    UI.unreadOnly = e.target.checked;
+    renderDriver();
+  }
+  if (e.target.id === "myArea"){
+    UI.myArea = e.target.value;
+    renderDriver();
+  }
+});
+
+window.addEventListener("storage", e => {
+  if (e.key !== KEY) return;
+  try{ S = migrate(JSON.parse(e.newValue || "{}")); renderDriver(); renderAdmin(); }catch(err){}
+});
+
+/* ---------------- actions ---------------- */
+function addOverspeed(kmh, src){
+  S.overspeed.push({ id: uid("os"), at: now().toISOString(), speed: kmh, src: src || "GPS" });
+  commit();
+  const d = scoreDetail();
+  toast("🚦 과속 감지 " + kmh + "km/h · 안전점수 " + d.score.toFixed(1) + "점 (무과속 연속 초기화)");
+}
+
+function checkGpsArea(){
+  if (!navigator.geolocation){ toast("이 브라우저에서는 GPS를 쓸 수 없습니다. 지역을 직접 골라 주세요."); return; }
+  toast("현재 위치를 확인하는 중…");
+  navigator.geolocation.getCurrentPosition(
+    p => {
+      UI.gpsPos = { lat: p.coords.latitude, lng: p.coords.longitude };
+      UI.myArea = "gps";
+      renderDriver();
+      const km = haversineKm(UI.gpsPos.lat, UI.gpsPos.lng, HOME.lat, HOME.lng);
+      toast("현재 위치 확인 · 차고지에서 " + km.toFixed(1) + "km (" + (km <= ZONE_RADIUS_KM ? "관내" : "관외") + ")");
+    },
+    () => toast("위치 권한이 없어 확인할 수 없습니다. 지역을 직접 골라 주세요."),
+    { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
+  );
+}
+
+function checkGpsSpeed(){
+  if (!navigator.geolocation){ toast("이 브라우저에서는 GPS를 쓸 수 없습니다. 시연 버튼을 사용하세요."); return; }
+  toast("GPS 속도를 확인하는 중…");
+  navigator.geolocation.getCurrentPosition(
+    p => {
+      const s = p.coords && p.coords.speed;
+      if (s == null || isNaN(s)){ toast("속도 정보를 받을 수 없습니다(실내일 수 있음). 시연 버튼을 사용하세요."); return; }
+      const kmh = Math.round(s * 3.6);
+      if (kmh >= 100) addOverspeed(kmh, "GPS");
+      else toast("현재 속도 " + kmh + "km/h · 과속 아님");
+    },
+    () => toast("위치 권한이 없어 속도를 확인할 수 없습니다."),
+    { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
+  );
+}
+
+function addNewPost(){
+  const t = ($("#npTitle").value || "").trim();
+  const b = ($("#npBody").value || "").trim();
+  const cat = $("#npCat").value;
+  const required = $("#npRequired").checked;
+  const pinned = $("#npPinned").checked;
+  if (!t){ toast("제목을 입력해 주세요."); $("#npTitle").focus(); return; }
+  if (!b){ toast("내용을 입력해 주세요."); $("#npBody").focus(); return; }
+  const post = {
+    id: uid("np"), cat, title: t, body: b.split(/\n+/).map(x => x.trim()).filter(Boolean),
+    author: "관리자", date: now().toISOString(), baseRead: 0, required: !!required, pinned: !!pinned
+  };
+  S.posts.push(post);
+  commit();
+  toast("게시했습니다 · 기사님 화면에 바로 표시됩니다");
+  const body = $("#npBody"); if (body) body.value = "";
+  const title = $("#npTitle"); if (title) title.value = "";
+}
+
+function addPenalty(){
+  const vehicleId = $("#penVehicle").value;
+  const type = $("#penType").value;
+  const amount = Number($("#penAmount").value || 0);
+  const place = ($("#penPlace").value || "").trim();
+  if (!amount || amount <= 0){ toast("금액을 입력해 주세요."); return; }
+  S.penalties.push({ id: uid("pen"), vehicleId, type, amount, place, at: now().toISOString() });
+  commit();
+  const v = VEHICLES.find(x => x.id === vehicleId);
+  toast("범칙금 등록 · " + (v ? v.driver + " 기사님" : "") + " 화면에 알림 (안전점수 -0.15)");
+  const placeEl = $("#penPlace"); if (placeEl) placeEl.value = "";
+}
+
+/* ---------------- boot ---------------- */
+(function deepLink(){
+  try{
+    const q = new URLSearchParams(location.search);
+    if (q.get("view") === "admin"){
+      UI.view = "admin";
+      const tab = q.get("tab");
+      if (tab === "board" || tab === "safety" || tab === "maint") UI.admTab = tab;
+      $$(".vs-btn").forEach(b => {
+        const on = b.getAttribute("data-view") === "admin";
+        b.classList.toggle("is-on", on);
+        b.setAttribute("aria-selected", on ? "true" : "false");
+      });
+      const dv = $("#driverView"), av = $("#adminView");
+      if (dv) dv.classList.remove("is-on");
+      if (av) av.classList.add("is-on");
+    }
+  }catch(e){}
+})();
+
+renderDriver();
+renderAdmin();
+console.log("[한성운수 데모] 준비 완료 · 저장 키:", KEY);
+</script>
+</body>
+</html>
