@@ -34,6 +34,7 @@ body{
   background:var(--bg);color:var(--ink);
   font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,-apple-system,"Segoe UI",sans-serif;
   font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased;
+  word-break:keep-all;overflow-wrap:break-word;
   transition:background-color .2s ease,color .2s ease;
 }
 h1,h2,h3,h4,p,ul,ol{margin:0;padding:0}
