@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#121212">
+<title>공정기업 정비·운영 관리자 — 차량 50대·공지·점수</title>
+<meta name="description" content="주식회사 공정기업 정비반·관리자 페이지 시안: 전체 50대 차량 점검 현황과 정비 요청 처리, 공지·교육 발송, 안전 운행 점수 현황.">
+<link rel="stylesheet" href="styles.css">
+<script>
+  window.__errs = [];
+  window.addEventListener("error", function (e) { window.__errs.push(String(e.message || e.error || "error")); });
+</script>
+</head>
+<body class="theme-night">
+<script>
+  try { if (localStorage.getItem("gongjeong-theme") === "day") document.body.classList.replace("theme-night", "theme-day"); } catch (e) {}
+</script>
+
+<div class="adm">
+  <header class="adm-top">
+    <div class="adm-brand">
+      <span class="brandmark" aria-hidden="true">🚕</span>
+      <div class="brandtxt">
+        <b>공정기업 <span class="lite">정비·운영 관리자</span></b>
+        <span class="brandsub">서울31바 · 50대 · 관리자 전용 페이지</span>
+      </div>
+      <div class="adm-tools">
+        <span class="adm-tag">관리자</span>
+        <button class="iconbtn" id="themeBtn" aria-label="주간·야간 화면 전환">🌙</button>
+      </div>
+    </div>
+    <nav class="admtabs" role="tablist" aria-label="관리자 메뉴">
+      <button class="admtab on" data-atab="maint" role="tab" aria-selected="true">🔧 정비반 <span class="cnt" id="tabReqCnt">0</span></button>
+      <button class="admtab" data-atab="notice" role="tab" aria-selected="false">📢 공지·교육 발송</button>
+      <button class="admtab" data-atab="score" role="tab" aria-selected="false">📊 안전 운행 점수</button>
+    </nav>
+  </header>
+
+  <!-- ============ ① 정비반 ============ -->
+  <section class="adm-view on" id="view-maint" aria-label="정비반">
+    <div class="adm-h">
+      <h2>차량 50대 · 정비 현황</h2>
+      <span class="sub" id="maintSub">-</span>
+    </div>
+    <div class="kpis" id="maintKpis"></div>
+
+    <div id="prioArea"></div>
+
+    <div class="adm-h" style="margin-top:16px">
+      <h2>전체 차량</h2>
+      <span class="sub">점검 초과·임박 차량부터 보입니다</span>
+    </div>
+    <div class="filters" id="maintFilters"></div>
+    <div class="vlist" id="vehicleList"></div>
+
+    <div class="adm-foot">
+      <button class="btn sm" id="maintReset">↺ 정비 상태 초기화</button>
+      <span>정비 요청·점검 완료 기록을 처음 상태로 되돌립니다(시연용).</span>
+    </div>
+  </section>
+
+  <!-- ============ ② 공지·교육 발송 ============ -->
+  <section class="adm-view" id="view-notice" aria-label="공지·교육 발송">
+    <div class="adm-h">
+      <h2>공지·교육 발송</h2>
+      <span class="sub">발송하면 기사님 앱 [공지·점수]에 바로 올라갑니다</span>
+    </div>
+    <div class="adm-grid">
+      <form class="formcard" id="noticeForm" autocomplete="off">
+        <h3>새 공지 쓰기</h3>
+        <div class="field">
+          <label>분류</label>
+          <div class="slotbar" id="catChips"></div>
+        </div>
+        <div class="field">
+          <label for="nTitle">제목</label>
+          <input id="nTitle" maxlength="60" placeholder="예: [긴급] 12/17(목) 차고지 정전 안내">
+        </div>
+        <div class="field">
+          <label for="nBody">내용 (줄바꿈으로 문단 구분)</label>
+          <textarea id="nBody" placeholder="기사님이 운행 중에 봐도 바로 이해되게 짧게 쓰세요."></textarea>
+        </div>
+        <div class="togglerow">
+          <button type="button" class="switch" id="swRequired"><span class="box">✓</span>필수 확인 (교육)</button>
+          <button type="button" class="switch" id="swPinned"><span class="box">✓</span>상단 고정</button>
+        </div>
+        <div style="margin-top:12px"><button type="submit" class="btn primary" id="sendBtn">발송</button></div>
+        <p class="note">발송자 표기: 긴급·공지 → 공정기업 총무팀 / 노무·복지 → 공정기업 노동조합 / 안전·교육 → 공정기업 안전관리팀 / 차량·정비 → 정비반</p>
+      </form>
+
+      <div class="formcard">
+        <h3>보낸 공지 <span class="sub" style="font-weight:800;color:var(--ink3);font-size:11px" id="postCnt"></span></h3>
+        <div class="postlist" id="postList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ③ 안전 운행 점수 ============ -->
+  <section class="adm-view" id="view-score" aria-label="안전 운행 점수 현황">
+    <div class="adm-h">
+      <h2>안전 운행 점수 현황</h2>
+      <span class="sub">낮은 순 · 기사님이 교육을 확인하면 실시간 반영</span>
+    </div>
+    <div class="kpis" id="scoreKpis"></div>
+    <div class="filters" id="scoreFilters"></div>
+    <div class="slist" id="scoreList"></div>
+    <div class="adm-foot">
+      <span>점수는 5.0 만점 · 과속(30일) −0.1/건 · 범칙금(90일) −0.15/건 · 필수 교육 미이수 −0.1/건 · 무과속 7일 +0.1, 30일 +0.2.</span>
+    </div>
+  </section>
+</div>
+
+<div class="toastroot" id="toastRoot" aria-live="polite"></div>
+
+<script src="app-data.js"></script>
+<script>
+(function () {
+  "use strict";
+  var A = window.App;
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var UI = { tab: "maint", vfilter: "all", q: "", sfilter: "all", cat: "urgent", required: false, pinned: false, resetArmed: false };
+  var CAT_KEYS = ["urgent", "labor", "safety", "vehicle"];
+  var AUTHOR = { urgent: "공정기업 총무팀", labor: "공정기업 노동조합", safety: "공정기업 안전관리팀", vehicle: "정비반" };
+
+  function toast(msg) {
+    var root = $("#toastRoot");
+    var el = document.createElement("div");
+    el.className = "toast"; el.textContent = msg;
+    root.appendChild(el);
+    setTimeout(function () { el.remove(); }, 2600);
+  }
+  function km(n) { return Math.round(Number(n || 0)).toLocaleString("ko-KR"); }
+  function counts() {
+    var c = { total: A.VEHICLES.length, req: 0, overdue: 0, due: 0, normal: 0 };
+    A.VEHICLES.forEach(function (v) {
+      var st = A.vState(v);
+      if (st.code === "requested") c.req++;
+      else if (st.code === "overdue") c.overdue++;
+      else if (st.code === "due") c.due++;
+      else c.normal++;
+    });
+    return c;
+  }
+  function sortKey(v) {
+    var st = A.vState(v);
+    var rank = st.code === "requested" ? 0 : st.code === "overdue" ? 1 : st.code === "due" ? 2 : 3;
+    return rank * 10000 + (st.left + 1000);
+  }
+  function requeue() {
+    return A.VEHICLES.filter(function (v) { return A.state.requests[v.id]; })
+      .sort(function (a, b) { return new Date(A.state.requests[a.id].at) - new Date(A.state.requests[b.id].at); });
+  }
+
+  /* ---------- ① 정비반 ---------- */
+  function renderMaint() {
+    var c = counts();
+    $("#tabReqCnt").textContent = c.req;
+    $("#tabReqCnt").style.display = c.req ? "" : "none";
+    $("#maintSub").textContent = "정비 요청 " + c.req + "건 · 점검 초과 " + c.overdue + "대 · 임박 " + c.due + "대";
+
+    $("#maintKpis").innerHTML =
+      kpi("전체 차량", c.total, "대", "공정기업 소속", "") +
+      kpi("정비 요청", c.req, "건", "기사님 접수 대기", c.req ? "alarm" : "good") +
+      kpi("점검 초과", c.overdue, "대", "기한 지남", c.overdue ? "danger" : "good") +
+      kpi("점검 임박", c.due, "대", "14일 이내", c.due ? "alarm" : "");
+
+    var q = requeue();
+    if (!q.length) {
+      $("#prioArea").innerHTML =
+        '<div class="axis"><div class="axis-head">✅ 대기 중인 정비 요청이 없습니다 <span class="n">접수되는 즉시 이곳에 1건씩 표시됩니다</span></div>' +
+        '<p class="note" style="margin-top:8px">기사님이 기사님 앱에서 [정비 요청]을 누르면 이 화면에 바로 올라옵니다. (같은 브라우저 기준)</p></div>';
+    } else {
+      var first = q[0], req0 = A.state.requests[first.id], st0 = A.vState(first);
+      var rest = q.slice(1);
+      $("#prioArea").innerHTML =
+        '<div class="axis prio">' +
+          '<div class="ptop"><span class="badge b-requested">🔧 정비 요청</span><span class="badge ' + st0.cls + '">' + A.esc(st0.label) + '</span>' +
+            '<span class="n" style="margin-left:auto;font-size:11.5px;color:var(--ink3);font-weight:800">' + A.fmtMD(req0.at) + " " + A.fmtTime(req0.at) + " 접수</span></div>" +
+          '<div style="margin-top:8px"><div class="pname">' + A.esc(first.plate) + " · " + A.esc(first.model) + '</div>' +
+            '<div class="pmeta">' + A.esc(first.driver) + " 기사 · " + A.esc(first.type) + " · 마지막 점검 " + A.fmtDate(st0.lastIso) + " (" + (st0.left < 0 ? Math.abs(st0.left) + "일 초과" : "D-" + st0.left) + ")</div></div>" +
+          '<div class="symchips">' + (req0.symptoms || []).map(function (s) { return '<span class="sym on">' + A.esc(s) + "</span>"; }).join("") +
+            (req0.memo ? "" : '<span class="sym">메모 없음</span>') + "</div>" +
+          (req0.memo ? '<div class="pmemo">" ' + A.esc(req0.memo) + ' "</div>' : "") +
+          '<div class="pbtns">' +
+            '<button class="btn primary" data-done="' + first.id + '">✔ 정비 완료 처리</button>' +
+            '<button class="btn ghost" data-cancel="' + first.id + '">요청 취소</button>' +
+          "</div>" +
+        "</div>" +
+        (rest.length ? '<div class="axis queuelist"><div class="axis-head">대기 ' + rest.length + '건 <span class="n">접수 순서</span></div>' +
+          rest.map(function (v) {
+            var r = A.state.requests[v.id];
+            return '<div class="q"><div class="qm"><div class="qn">' + A.esc(v.plate) + " · " + A.esc(v.driver) + '</div>' +
+              '<div class="qs">' + A.fmtTime(r.at) + " 접수 · " + (r.symptoms || []).join("·") + "</div></div>" +
+              '<button class="qbtn" data-done="' + v.id + '">완료</button></div>';
+          }).join("") + "</div>" : "");
+    }
+
+    var filters = [["all", "전체 50"], ["requested", "정비 요청"], ["overdue", "점검 초과"], ["due", "점검 임박"], ["normal", "정상"]];
+    $("#maintFilters").innerHTML = filters.map(function (f) {
+      return '<button class="chip sm' + (UI.vfilter === f[0] ? " on" : "") + '" data-vfilter="' + f[0] + '">' + f[1] + "</button>";
+    }).join("") + '<input class="search" id="vsearch" placeholder="차량번호 · 기사명 검색" value="' + A.esc(UI.q) + '">';
+
+    var list = A.VEHICLES.slice().sort(function (a, b) { return sortKey(a) - sortKey(b); });
+    var kw = UI.q.trim();
+    list = list.filter(function (v) {
+      var st = A.vState(v);
+      if (UI.vfilter !== "all" && st.code !== UI.vfilter) return false;
+      if (kw && (v.plate + v.model + v.driver).indexOf(kw) < 0) return false;
+      return true;
+    });
+
+    $("#vehicleList").innerHTML =
+      '<div class="vhead"><span>차량번호</span><span>차량 · 기사</span><span>점검</span><span style="text-align:right">처리</span></div>' +
+      (list.length ? list.map(function (v) {
+        var st = A.vState(v);
+        return '<div class="vrow">' +
+          '<div class="vp">' + A.esc(v.plate) + "</div>" +
+          '<div class="vm"><div class="vmodel">' + A.esc(v.model) + " · " + A.esc(v.type) + '</div>' +
+            '<div class="vsub">' + A.esc(v.driver) + " · " + km(v.km) + "km</div></div>" +
+          '<div class="vst"><span class="badge ' + st.cls + '">' + A.esc(st.label) + "</span></div>" +
+          '<div class="vact">' +
+            (A.state.requests[v.id]
+              ? '<button data-done="' + v.id + '" class="done">완료</button><button data-cancel="' + v.id + '">취소</button>'
+              : (A.state.svc[v.id]
+                  ? '<button data-undo="' + v.id + '" class="undo" title="완료를 되돌립니다">↺ ' + A.fmtMD(A.state.svc[v.id]) + " 완료</button>"
+                  : '<button data-done="' + v.id + '">점검 완료</button>')) +
+          "</div></div>";
+      }).join("") : '<div class="emptymsg">조건에 맞는 차량이 없습니다.</div>');
+  }
+  function kpi(label, val, unit, sub, cls) {
+    return '<div class="kpi ' + (cls || "") + '"><div class="kl">' + label + '</div>' +
+      '<div class="kv">' + val + "<small>" + unit + "</small></div><div class=\"ks\">" + sub + "</div></div>";
+  }
+
+  /* ---------- ② 공지·교육 발송 ---------- */
+  function renderNotice() {
+    $("#catChips").innerHTML = CAT_KEYS.map(function (k) {
+      return '<button type="button" class="chip sm' + (UI.cat === k ? " on" : "") + '" data-cat="' + k + '">' + A.CATS[k].label + "</button>";
+    }).join("");
+    $("#swRequired").classList.toggle("on", UI.required);
+    $("#swPinned").classList.toggle("on", UI.pinned);
+
+    var posts = A.allPosts();
+    $("#postCnt").textContent = "총 " + posts.length + "건";
+    $("#postList").innerHTML = posts.map(function (p) {
+      var read = A.readCount(p);
+      var mine = A.state.posts.some(function (x) { return x.id === p.id; });
+      return '<div class="pl"><div class="plmain">' +
+        '<div class="pltitle">' + A.esc(p.title) + "</div>" +
+        '<div class="plmeta"><span class="cat ' + A.CATS[p.cat].cls + '">' + A.CATS[p.cat].label + "</span>" +
+          (p.required ? '<span class="req">필수</span>' : "") + '<span>' + A.esc(p.author) + " · " + A.fmtMD(p.date) + "</span>" +
+          '<span style="color:var(--ink2);font-weight:900">확인 ' + read + "/" + A.COMPANY.fleet + "</span></div>" +
+        '<div class="rbar"><i style="width:' + (read / A.COMPANY.fleet * 100) + '%"></i></div>' +
+      "</div>" + (mine ? '<button class="pldel" data-delpost="' + p.id + '">삭제</button>' : "") + "</div>";
+    }).join("");
+  }
+
+  /* ---------- ③ 점수 ---------- */
+  function renderScore() {
+    var rows = A.VEHICLES.map(function (v) { return { v: v, sc: A.scoreFor(v) }; });
+    var avg = rows.reduce(function (a, r) { return a + r.sc.score; }, 0) / rows.length;
+    var top = rows.filter(function (r) { return r.sc.score >= 4.7; }).length;
+    var low = rows.filter(function (r) { return r.sc.score < 4.5; }).length;
+    var edu = rows.filter(function (r) { return r.sc.inputs.edu > 0; }).length;
+
+    $("#scoreKpis").innerHTML =
+      kpi("평균 점수", avg.toFixed(2), "점", "50대 전체", "") +
+      kpi("4.7 이상", top, "대", "우수 기사님", top ? "good" : "") +
+      kpi("4.5 미만", low, "대", "관리 필요", low ? "alarm" : "good") +
+      kpi("교육 미이수", edu, "대", "필수 교육 남음", edu ? "danger" : "good");
+
+    var filters = [["all", "전체"], ["low", "4.5 미만"], ["os", "과속 있음"], ["edu", "교육 미이수"]];
+    $("#scoreFilters").innerHTML = filters.map(function (f) {
+      return '<button class="chip sm' + (UI.sfilter === f[0] ? " on" : "") + '" data-sfilter="' + f[0] + '">' + f[1] + "</button>";
+    }).join("");
+
+    var list = rows.slice().sort(function (a, b) { return a.sc.score - b.sc.score; }).filter(function (r) {
+      if (UI.sfilter === "low") return r.sc.score < 4.5;
+      if (UI.sfilter === "os") return r.sc.inputs.os > 0;
+      if (UI.sfilter === "edu") return r.sc.inputs.edu > 0;
+      return true;
+    });
+
+    $("#scoreList").innerHTML =
+      '<div class="srow shead"><span class="rk">#</span><span>기사 · 차량</span><span style="text-align:right">점수</span><span style="text-align:right">상태</span></div>' +
+      (list.length ? list.map(function (r, i) {
+        var g = A.scoreGrade(r.sc.score);
+        var why = [];
+        if (r.sc.inputs.os) why.push("과속 " + r.sc.inputs.os);
+        if (r.sc.inputs.pen) why.push("범칙금 " + r.sc.inputs.pen);
+        if (r.sc.inputs.edu) why.push("교육 " + r.sc.inputs.edu);
+        return '<div class="srow">' +
+          '<span class="rk">' + (i + 1) + "</span>" +
+          '<span class="nm"><b>' + A.esc(r.v.driver) + " · " + A.esc(r.v.plate) + "</b>" +
+            "<span>" + A.esc(r.v.model) + (why.length ? " · 감점 " + why.join(" / ") : " · 감점 없음") + "</span></span>" +
+          '<span class="sc">' + r.sc.score.toFixed(1) + "<small> / 5</small></span>" +
+          '<span class="st"><span class="grade ' + g.cls + '">' + g.label + "</span></span>" +
+        "</div>";
+      }).join("") : '<div class="emptymsg">조건에 맞는 기사님이 없습니다.</div>');
+  }
+
+  /* ---------- 탭 ---------- */
+  function setTab(name) {
+    UI.tab = name;
+    document.querySelectorAll(".admtab").forEach(function (b) {
+      var on = b.getAttribute("data-atab") === name;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    ["maint", "notice", "score"].forEach(function (t) { $("#view-" + t).classList.toggle("on", t === name); });
+    render();
+    window.scrollTo(0, 0);
+  }
+  function render() {
+    if (UI.tab === "maint") renderMaint();
+    else if (UI.tab === "notice") renderNotice();
+    else renderScore();
+  }
+
+  /* ---------- 이벤트 ---------- */
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest("[data-atab],[data-vfilter],[data-sfilter],[data-done],[data-undo],[data-cancel],[data-cat],[data-delpost]");
+    if (!t) return;
+    if (t.hasAttribute("data-atab")) return setTab(t.getAttribute("data-atab"));
+    if (t.hasAttribute("data-vfilter")) { UI.vfilter = t.getAttribute("data-vfilter"); return renderMaint(); }
+    if (t.hasAttribute("data-sfilter")) { UI.sfilter = t.getAttribute("data-sfilter"); return renderScore(); }
+    if (t.hasAttribute("data-cat")) { UI.cat = t.getAttribute("data-cat"); return renderNotice(); }
+    if (t.hasAttribute("data-done")) {
+      var id = t.getAttribute("data-done");
+      var v = A.VEHICLES.filter(function (x) { return x.id === id; })[0];
+      A.completeRequest(id);
+      render();
+      return toast((v ? v.plate + " · " : "") + "정비 완료로 처리했습니다.");
+    }
+    if (t.hasAttribute("data-undo")) {
+      var uid = t.getAttribute("data-undo");
+      A.undoService(uid);
+      render();
+      return toast("완료 처리를 되돌렸습니다.");
+    }
+    if (t.hasAttribute("data-cancel")) {
+      var cid = t.getAttribute("data-cancel");
+      A.cancelRequest(cid);
+      render();
+      return toast("요청을 취소했습니다.");
+    }
+    if (t.hasAttribute("data-delpost")) {
+      A.removePost(t.getAttribute("data-delpost"));
+      render();
+      return toast("공지를 삭제했습니다.");
+    }
+  });
+
+  document.addEventListener("input", function (e) {
+    if (e.target && e.target.id === "vsearch") {
+      UI.q = e.target.value;
+      renderMaint();
+      var box = $("#vsearch");
+      if (box) { box.focus(); box.setSelectionRange(box.value.length, box.value.length); }
+    }
+  });
+
+  $("#swRequired").addEventListener("click", function () { UI.required = !UI.required; renderNotice(); });
+  $("#swPinned").addEventListener("click", function () { UI.pinned = !UI.pinned; renderNotice(); });
+
+  $("#noticeForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var title = $("#nTitle").value.trim();
+    var body = $("#nBody").value.trim();
+    if (!title) { $("#nTitle").focus(); return toast("제목을 입력해 주세요."); }
+    if (!body) { $("#nBody").focus(); return toast("내용을 입력해 주세요."); }
+    A.addPost({
+      cat: UI.cat, title: title, author: AUTHOR[UI.cat],
+      body: body.split(/\n+/).map(function (s) { return s.trim(); }).filter(Boolean),
+      required: UI.required, pinned: UI.pinned
+    });
+    $("#nTitle").value = ""; $("#nBody").value = "";
+    UI.required = false; UI.pinned = false;
+    renderNotice();
+    toast("발송했습니다 · 기사님 앱 공지에 올라갔습니다.");
+  });
+
+  $("#maintReset").addEventListener("click", function () {
+    if (!UI.resetArmed) {
+      UI.resetArmed = true;
+      this.textContent = "한 번 더 누르면 초기화";
+      this.style.borderColor = "var(--red-line)";
+      this.style.color = "#FF8A7D";
+      setTimeout(function () {
+        var b = $("#maintReset");
+        UI.resetArmed = false;
+        if (b) { b.textContent = "↺ 정비 상태 초기화"; b.style.borderColor = ""; b.style.color = ""; }
+      }, 4000);
+      return;
+    }
+    UI.resetArmed = false;
+    A.resetMaintenance();
+    this.textContent = "↺ 정비 상태 초기화";
+    this.style.borderColor = ""; this.style.color = "";
+    render();
+    toast("정비 요청·점검 완료 기록을 초기 상태로 되돌렸습니다.");
+  });
+
+  $("#themeBtn").addEventListener("click", function () {
+    var day = document.body.classList.toggle("theme-day");
+    document.body.classList.toggle("theme-night", !day);
+    this.textContent = day ? "☀️" : "🌙";
+    try { localStorage.setItem("gongjeong-theme", day ? "day" : "night"); } catch (e) {}
+  });
+
+  document.addEventListener("app:changed", function () { render(); });
+  if (document.body.classList.contains("theme-day")) $("#themeBtn").textContent = "☀️";
+
+  render();
+})();
+</script>
+</body>
+</html>
